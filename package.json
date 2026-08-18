@@ -2,6 +2,8 @@
   "name": "void-vault",
   "private": true,
   "scripts": {
+    "api": "pnpm --filter api",
+    "web": "pnpm --filter web",
     "build": "turbo run build",
     "dev": "turbo run dev",
     "lint": "turbo run lint",
@@ -17,7 +19,7 @@
     "turbo": "^2.10.10",
     "typescript": "5.9.2"
   },
-  "packageManager": "pnpm@11.0.0",
+  "packageManager": "pnpm@11.5.1",
   "engines": {
     "node": ">=24"
   }
