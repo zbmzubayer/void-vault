@@ -6,6 +6,7 @@ import type { NestExpressApplication } from "@nestjs/platform-express";
 import { setupNestApp } from "./app.js";
 import { AppModule } from "./app.module.js";
 import { type AppEnv } from "./config/env.validation.js";
+import { generateSwagger } from "./swagger.js";
 
 async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule);
@@ -15,10 +16,14 @@ async function bootstrap() {
 
   setupNestApp(app);
 
+  generateSwagger(app);
+
   await app.listen(configService.get("PORT"));
 
   const appUrl = await app.getUrl();
+
   logger.log(`Application is running on: ${appUrl}`);
+  logger.log(`Swagger documentation is available on: ${appUrl}/docs`);
 }
 
 bootstrap().catch((error: unknown) => {
