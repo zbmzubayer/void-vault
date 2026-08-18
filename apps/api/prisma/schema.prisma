@@ -1,0 +1,134 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum AuthenticatorType {
+  TOTP
+  WEBAUTHN
+  RECOVERY_CODE
+}
+
+model User {
+  id             String          @id @default(uuid(7)) @db.Uuid
+  email          String          @unique
+  passwordHash   String          @map("password_hash")
+  emailVerified  Boolean         @default(false) @map("email_verified")
+  createdAt      DateTime        @default(now()) @map("created_at")
+  updatedAt      DateTime        @updatedAt @map("updated_at")
+  deletedAt      DateTime?       @map("deleted_at")
+  sessions       Session[]
+  authenticators Authenticator[]
+  recoveryCodes  RecoveryCode[]
+  folders        Folder[]
+  vaultItems     VaultItem[]
+  auditEvents    AuditEvent[]    @relation("ActorAuditEvents")
+
+  @@index([deletedAt])
+  @@map("users")
+}
+
+model Session {
+  id                String    @id @default(uuid(7)) @db.Uuid
+  userId            String    @map("user_id") @db.Uuid
+  currentRefreshJti String    @map("current_refresh_jti") @db.Uuid // JTI of the currently active refresh token for this session
+  refreshTokenHash  String    @map("refresh_token_hash")
+  userAgent         String?   @map("user_agent")
+  ipAddress         String?   @map("ip_address")
+  expiresAt         DateTime  @map("expires_at")
+  revokedAt         DateTime? @map("revoked_at")
+  createdAt         DateTime  @default(now()) @map("created_at")
+  updatedAt         DateTime  @updatedAt @map("updated_at")
+  user              User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, revokedAt])
+  @@map("sessions")
+}
+
+model Authenticator {
+  id                   String            @id @default(uuid(7)) @db.Uuid
+  userId               String            @map("user_id") @db.Uuid
+  type                 AuthenticatorType
+  label                String?
+  secretEncrypted      String?           @map("secret_encrypted")
+  webauthnCredentialId String?           @unique @map("webauthn_credential_id")
+  webauthnPublicKey    String?           @map("webauthn_public_key")
+  webauthnCounter      Int?              @map("webauthn_counter")
+  isActive             Boolean           @default(true) @map("is_active")
+  createdAt            DateTime          @default(now()) @map("created_at")
+  updatedAt            DateTime          @updatedAt @map("updated_at")
+  user                 User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, type])
+  @@map("authenticators")
+}
+
+model RecoveryCode {
+  id         String    @id @default(uuid(7)) @db.Uuid
+  userId     String    @map("user_id") @db.Uuid
+  codeHash   String    @map("code_hash")
+  consumedAt DateTime? @map("consumed_at")
+  createdAt  DateTime  @default(now()) @map("created_at")
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, consumedAt])
+  @@map("recovery_codes")
+}
+
+model AuditEvent {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  actorUserId String?  @map("actor_user_id") @db.Uuid
+  type        String
+  payload     Json
+  createdAt   DateTime @default(now())
+  actor       User?    @relation("ActorAuditEvents", fields: [actorUserId], references: [id], onDelete: SetNull)
+
+  @@index([type, createdAt])
+  @@index([actorUserId, createdAt])
+  @@map("audit_events")
+}
+
+model Folder {
+  id            String   @id @default(uuid(7)) @db.Uuid
+  userId        String   @map("user_id") @db.Uuid
+  encryptedName String   @map("encrypted_name")
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  user       User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  vaultItems VaultItem[]
+
+  @@map("folders")
+}
+
+enum VaultItemType {
+  LOGIN
+  CARD
+  BANK_ACCOUNT
+  NOTE
+  IDENTITY
+}
+
+model VaultItem {
+  id             String        @id @default(uuid(7)) @db.Uuid
+  userId         String        @map("user_id") @db.Uuid
+  folderId       String?       @map("folder_id") @db.Uuid
+  type           VaultItemType
+  encryptedTitle String        @map("encrypted_title")
+  encryptedData  String        @map("encrypted_data")
+  iv             String // Initialization Vector for encryption
+  authTag        String        @map("auth_tag")
+  isFavorite     Boolean       @default(false) @map("is_favorite")
+  isTrash        Boolean       @default(false) @map("is_trash")
+  createdAt      DateTime      @default(now()) @map("created_at")
+  updatedAt      DateTime      @updatedAt @map("updated_at")
+
+  user   User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  folder Folder? @relation(fields: [folderId], references: [id], onDelete: SetNull)
+
+  @@map("vault_items")
+}
