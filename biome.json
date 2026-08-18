@@ -16,7 +16,7 @@
       "!**/*/.turbo",
       "!**/*/coverage",
       "!**/node_modules",
-      "!**/*.log",
+      "!**/*.log"
     ]
   },
   "formatter": {
@@ -92,9 +92,9 @@
                 "!./**"
               ],
               ":BLANK_LINE:",
-              [":PACKAGE:", "!@repo/**"],
+              [":PACKAGE:", "!@void-vault/**"],
               ":BLANK_LINE:",
-              "@repo/**",
+              "@void-vault/**",
               ":BLANK_LINE:",
               ["@/**", "@/*/**", "!@/components/**", "!@/styles/**"],
               ":BLANK_LINE:",
