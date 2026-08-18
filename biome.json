@@ -16,7 +16,8 @@
       "!**/*/.turbo",
       "!**/*/coverage",
       "!**/node_modules",
-      "!**/*.log"
+      "!**/*.log",
+      "!**/generated/prisma"
     ]
   },
   "formatter": {
