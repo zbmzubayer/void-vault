@@ -3,7 +3,7 @@ import argon2 from "argon2";
 
 import { ConflictException, Injectable, UnauthorizedException } from "@nestjs/common";
 
-import type { Prisma } from "../../generated/prisma/client.js";
+import { AuditActorType, type Prisma } from "../../generated/prisma/client.js";
 import { PrismaService } from "../../prisma/prisma.service.js";
 import type { IRequestClientInfo } from "../../types/request-client-info.types.js";
 import { AuthTokenService } from "./auth-token.service.js";
@@ -48,8 +48,11 @@ export class AuthService {
       await tx.auditEvent.create({
         data: {
           actorUserId: user.id,
+          actorUserType: AuditActorType.USER,
           type: "auth.user_registered",
-          payload: { ipAddress: context.ip, userAgent: context.userAgent },
+          ipAddress: context.ip,
+          userAgent: context.userAgent,
+          metadata: { email: dto.email },
         },
       });
 
@@ -125,12 +128,11 @@ export class AuthService {
       await tx.auditEvent.create({
         data: {
           actorUserId: session.userId,
+          actorUserType: AuditActorType.USER,
           type: "auth.token_refreshed",
-          payload: {
-            sessionId: session.id,
-            ipAddress: context.ip,
-            userAgent: context.userAgent,
-          },
+          sessionId: session.id,
+          ipAddress: context.ip,
+          userAgent: context.userAgent,
         },
       });
 
@@ -170,12 +172,11 @@ export class AuthService {
       await tx.auditEvent.create({
         data: {
           actorUserId: session.userId,
+          actorUserType: AuditActorType.USER,
           type: "auth.user_logged_out",
-          payload: {
-            sessionId: session.id,
-            ipAddress: context.ip,
-            userAgent: context.userAgent,
-          },
+          sessionId: session.id,
+          ipAddress: context.ip,
+          userAgent: context.userAgent,
         },
       });
     });
@@ -222,13 +223,12 @@ export class AuthService {
     await tx.auditEvent.create({
       data: {
         actorUserId: user.id,
+        actorUserType: AuditActorType.USER,
         type: auditType,
-        payload: {
-          ...auditPayload,
-          sessionId,
-          ipAddress: context.ip,
-          userAgent: context.userAgent,
-        },
+        sessionId,
+        ipAddress: context.ip,
+        userAgent: context.userAgent,
+        metadata: auditPayload as Prisma.InputJsonValue,
       },
     });
 

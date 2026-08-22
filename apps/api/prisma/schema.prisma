@@ -39,7 +39,7 @@ model Session {
   currentRefreshJti String    @map("current_refresh_jti") @db.Uuid // JTI of the currently active refresh token for this session
   refreshTokenHash  String    @map("refresh_token_hash")
   userAgent         String?   @map("user_agent")
-  ipAddress         String?   @map("ip_address")
+  ipAddress         String?   @map("ip_address") @db.Inet
   expiresAt         DateTime  @map("expires_at")
   revokedAt         DateTime? @map("revoked_at")
   createdAt         DateTime  @default(now()) @map("created_at")
@@ -80,16 +80,30 @@ model RecoveryCode {
   @@map("recovery_codes")
 }
 
-model AuditEvent {
-  id          String   @id @default(uuid(7)) @db.Uuid
-  actorUserId String?  @map("actor_user_id") @db.Uuid
-  type        String
-  payload     Json
-  createdAt   DateTime @default(now())
-  actor       User?    @relation("ActorAuditEvents", fields: [actorUserId], references: [id], onDelete: SetNull)
+enum AuditActorType {
+  USER
+  SYSTEM
+  BACKGROUND_JOB
+}
 
-  @@index([type, createdAt])
-  @@index([actorUserId, createdAt])
+model AuditEvent {
+  id            String         @id @default(uuid(7)) @db.Uuid
+  actorUserId   String?        @map("actor_user_id") @db.Uuid
+  actorUserType AuditActorType @map("actor_user_type")
+  ipAddress     String?        @map("ip_address") @db.Inet
+  userAgent     String?        @map("user_agent")
+  requestId     String?        @map("request_id") @db.Uuid
+  sessionId     String?        @map("session_id") @db.Uuid
+  reason        String?
+  type          String
+  newValue      Json?          @map("new_value") @db.JsonB
+  oldValue      Json?          @map("old_value") @db.JsonB
+  metadata      Json?          @db.JsonB
+  createdAt     DateTime       @default(now()) @map("created_at")
+  actor         User?          @relation("ActorAuditEvents", fields: [actorUserId], references: [id], onDelete: SetNull)
+
+  @@index([createdAt(sort: Desc)])
+  @@index([actorUserId])
   @@map("audit_events")
 }
 
