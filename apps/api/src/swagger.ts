@@ -33,5 +33,9 @@ export async function generateSwagger(app: NestExpressApplication<Server>) {
   const document = SwaggerModule.createDocument(app, config);
   const swaggerURL = "docs";
 
-  SwaggerModule.setup(swaggerURL, app, document);
+  SwaggerModule.setup(swaggerURL, app, document, {
+    swaggerOptions: {
+      persistAuthorization: true,
+    },
+  });
 }
