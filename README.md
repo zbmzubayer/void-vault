@@ -1,159 +1,147 @@
-# Turborepo starter
+# Void Vault
 
-This Turborepo starter is maintained by the Turborepo core team.
+A zero-knowledge password manager built with modern web standards. Your secrets are encrypted on the client before they ever reach the server — we can't decrypt them, because we never hold your keys.
 
-## Using this example
+## Architecture
 
-Run the following command:
+Void Vault follows a **zero-knowledge** security model:
 
-```sh
-npx create-turbo@latest
-```
+- **Client-side encryption** — vault items are encrypted with keys derived from the user's master password on the client.
+- **Server stores ciphertext only** — the API never receives plaintext passwords or private keys.
+- **No key recovery backdoor** — since keys stay on the client, the server cannot reset or recover a vault if the master password is lost.
+- **Rate-limited API** — authentication and sensitive endpoints are throttled to mitigate brute-force attacks.
 
-## What's inside?
+## Tech Stack
 
-This Turborepo includes the following packages/apps:
+This repository is a [Turborepo](https://turbo.build/) monorepo managed with [pnpm](https://pnpm.io/).
 
-### Apps and Packages
+### Apps
 
-- `docs`: a [Next.js](https://nextjs.org/) app
-- `web`: another [Next.js](https://nextjs.org/) app
-- `@repo/ui`: a stub React component library shared by both `web` and `docs` applications
-- `@repo/eslint-config`: `eslint` configurations (includes `eslint-config-next` and `eslint-config-prettier`)
-- `@repo/typescript-config`: `tsconfig.json`s used throughout the monorepo
+| App   | Path                     | Description                                                   |
+| ----- | ------------------------ | ------------------------------------------------------------- |
+| `web` | [`apps/web`](./apps/web) | Next.js frontend — the user-facing vault interface.           |
+| `api` | [`apps/api`](./apps/api) | NestJS backend — authentication, storage, and vault metadata. |
 
-Each package/app is 100% [TypeScript](https://www.typescriptlang.org/).
+### Shared Packages
 
-### Utilities
+| Package                         | Path                                                         | Description                                        |
+| ------------------------------- | ------------------------------------------------------------ | -------------------------------------------------- |
+| `@void-vault/biome-config`      | [`packages/biome-config`](./packages/biome-config)           | Shared Biome linting and formatting configuration. |
+| `@void-vault/typescript-config` | [`packages/typescript-config`](./packages/typescript-config) | Shared TypeScript configurations.                  |
 
-This Turborepo has some additional tools already setup for you:
+### Tooling
 
-- [TypeScript](https://www.typescriptlang.org/) for static type checking
-- [ESLint](https://eslint.org/) for code linting
-- [Prettier](https://prettier.io) for code formatting
+- [TypeScript](https://www.typescriptlang.org/) — static type checking across the monorepo.
+- [Biome](https://biomejs.dev/) — fast linting and formatting.
+- [Husky](https://typicode.github.io/husky/) + [lint-staged](https://github.com/lint-staged/lint-staged) — pre-commit quality checks.
+- [Turborepo](https://turbo.build/) — task orchestration and caching.
 
-### Build
+## Getting Started
 
-To build all apps and packages, run the following command:
+### Requirements
 
-With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed (recommended):
+- [Node.js](https://nodejs.org/) `>= 24`
+- [pnpm](https://pnpm.io/) `>= 11.5.1`
+- A PostgreSQL database for the API.
 
-```sh
-cd my-turborepo
-turbo build
-```
-
-Without global `turbo`, use your package manager:
-
-```sh
-cd my-turborepo
-npx turbo build
-pnpm dlx turbo build
-pnpm exec turbo build
-```
-
-You can build a specific package by using a [filter](https://turborepo.dev/docs/crafting-your-repository/running-tasks#using-filters):
-
-With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed:
+### Install Dependencies
 
 ```sh
-turbo build --filter=docs
+pnpm install
 ```
 
-Without global `turbo`:
+### Environment Variables
+
+Copy the API example environment file and fill in your values:
 
 ```sh
-npx turbo build --filter=docs
-pnpm exec turbo build --filter=docs
-pnpm exec turbo build --filter=docs
+cp apps/api/.env.example apps/api/.env
 ```
 
-### Develop
+Required API variables:
 
-To develop all apps and packages, run the following command:
+| Variable          | Description                                                |
+| ----------------- | ---------------------------------------------------------- |
+| `DATABASE_URL`    | PostgreSQL connection string.                              |
+| `CORS_ORIGIN`     | Comma-separated list of allowed frontend origins.          |
+| `THROTTLER_TTL`   | Rate-limiting window in milliseconds. Defaults to `60000`. |
+| `THROTTLER_LIMIT` | Maximum requests per window. Defaults to `100`.            |
 
-With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed (recommended):
+### Database Setup
+
+Generate the Prisma client and run migrations:
 
 ```sh
-cd my-turborepo
-turbo dev
+pnpm --filter api exec prisma generate
+pnpm --filter api exec prisma migrate dev
 ```
 
-Without global `turbo`, use your package manager:
+### Development
+
+Run both apps in watch mode:
 
 ```sh
-cd my-turborepo
-npx turbo dev
-pnpm exec turbo dev
-pnpm exec turbo dev
+pnpm dev
 ```
 
-You can develop a specific package by using a [filter](https://turborepo.dev/docs/crafting-your-repository/running-tasks#using-filters):
-
-With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed:
+Or run them individually:
 
 ```sh
-turbo dev --filter=web
+pnpm api dev    # NestJS API on http://localhost:5000
+pnpm web dev    # Next.js app on http://localhost:3000
 ```
 
-Without global `turbo`:
+## Build
+
+Build all apps and packages:
 
 ```sh
-npx turbo dev --filter=web
-pnpm exec turbo dev --filter=web
-pnpm exec turbo dev --filter=web
+pnpm build
 ```
 
-### Remote Caching
-
-> [!TIP]
-> Vercel Remote Cache is free for all plans. Get started today at [vercel.com](https://vercel.com/signup?utm_source=remote-cache-sdk&utm_campaign=free_remote_cache).
-
-Turborepo can use a technique known as [Remote Caching](https://turborepo.dev/docs/core-concepts/remote-caching) to share cache artifacts across machines, enabling you to share build caches with your team and CI/CD pipelines.
-
-By default, Turborepo will cache locally. To enable Remote Caching you will need an account with Vercel. If you don't have an account you can [create one](https://vercel.com/signup?utm_source=turborepo-examples), then enter the following commands:
-
-With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed (recommended):
+Build a specific app:
 
 ```sh
-cd my-turborepo
-turbo login
+pnpm --filter api build
+pnpm --filter web build
 ```
 
-Without global `turbo`, use your package manager:
+## Lint & Format
+
+Check all packages:
 
 ```sh
-cd my-turborepo
-npx turbo login
-pnpm exec turbo login
-pnpm exec turbo login
+pnpm lint
 ```
 
-This will authenticate the Turborepo CLI with your [Vercel account](https://vercel.com/docs/concepts/personal-accounts/overview).
-
-Next, you can link your Turborepo to your Remote Cache by running the following command from the root of your Turborepo:
-
-With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed:
+Format all files:
 
 ```sh
-turbo link
+pnpm format
 ```
 
-Without global `turbo`:
+## Testing
+
+Run API tests:
 
 ```sh
-npx turbo link
-pnpm exec turbo link
-pnpm exec turbo link
+pnpm api test
 ```
 
-## Useful Links
+Run end-to-end API tests:
 
-Learn more about the power of Turborepo:
+```sh
+pnpm api test:e2e
+```
 
-- [Tasks](https://turborepo.dev/docs/crafting-your-repository/running-tasks)
-- [Caching](https://turborepo.dev/docs/crafting-your-repository/caching)
-- [Remote Caching](https://turborepo.dev/docs/core-concepts/remote-caching)
-- [Filtering](https://turborepo.dev/docs/crafting-your-repository/running-tasks#using-filters)
-- [Configuration Options](https://turborepo.dev/docs/reference/configuration)
-- [CLI Usage](https://turborepo.dev/docs/reference/command-line-reference)
+## Security Model
+
+1. **Key derivation** — the master password is stretched with a slow key-derivation function on the client.
+2. **Encryption** — vault items are encrypted with symmetric encryption before being sent to the API.
+3. **Storage** — the API persists only encrypted blobs and metadata that cannot reveal plaintext.
+4. **Transport** — all communication uses HTTPS in production and CORS is restricted to known origins.
+5. **Rate limiting** — global request throttling reduces brute-force and enumeration risks.
+
+## License
+
+UNLICENSED — this project is private and not open for redistribution.

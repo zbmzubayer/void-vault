@@ -1,0 +1,39 @@
+import { type Request } from "express";
+
+import { CanActivate, ExecutionContext, Injectable, UnauthorizedException } from "@nestjs/common";
+
+import { AuthTokenService } from "../auth-token.service.js";
+
+@Injectable()
+export class AuthGuard implements CanActivate {
+  constructor(private readonly authTokenService: AuthTokenService) {}
+
+  async canActivate(context: ExecutionContext): Promise<boolean> {
+    const request = context.switchToHttp().getRequest<Request>();
+    const token = this.extractAccessToken(request);
+
+    if (!token) {
+      throw new UnauthorizedException("Session token missing or invalid");
+    }
+
+    try {
+      const { sub, email, sid } = await this.authTokenService.verifyAccessToken(token);
+
+      request.auth = { id: sub, email, sid };
+
+      return true;
+    } catch {
+      throw new UnauthorizedException("Invalid or expired session token");
+    }
+  }
+
+  private extractAccessToken(request: Request): string | undefined {
+    const [type, token] = request.headers.authorization?.split(" ") ?? [];
+
+    if (type === "Bearer" && token) {
+      return token;
+    }
+
+    return request.cookies[this.authTokenService.accessCookieName];
+  }
+}

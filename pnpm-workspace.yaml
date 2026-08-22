@@ -4,6 +4,7 @@ packages:
 allowBuilds:
   '@prisma/engines': false
   '@scarf/scarf': false
+  argon2: false
   prisma: false
   sharp: false
   unrs-resolver: false
