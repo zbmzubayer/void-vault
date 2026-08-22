@@ -20,7 +20,9 @@ import {
 } from "@nestjs/swagger";
 import { Throttle } from "@nestjs/throttler";
 
+import { RequestClientInfo } from "../../common/decorators/request-client-info.decorator.js";
 import type { AppEnv } from "../../config/env.validation.js";
+import type { IRequestClientInfo } from "../../types/request-client-info.types.js";
 import { AuthService } from "./auth.service.js";
 import { AuthTokenService } from "./auth-token.service.js";
 import { CurrentUser } from "./decorators/current-user.decorator.js";
@@ -45,9 +47,9 @@ export class AuthController {
   @ApiConflictResponse({ description: "An account with that email already exists" })
   async register(
     @Body() dto: RegisterRequestDto,
-    @Req() request: Request
+    @RequestClientInfo() clientInfo: IRequestClientInfo
   ): Promise<AuthUserResponseDto> {
-    const result = await this.authService.register(dto, this.getRequestContext(request));
+    const result = await this.authService.register(dto, clientInfo);
 
     return result;
   }
@@ -58,10 +60,10 @@ export class AuthController {
   @ApiUnauthorizedResponse({ description: "Invalid email or password" })
   async login(
     @Body() dto: LoginRequestDto,
-    @Req() request: Request,
+    @RequestClientInfo() clientInfo: IRequestClientInfo,
     @Res({ passthrough: true }) response: Response
   ): Promise<AuthSessionResponseDto> {
-    const result = await this.authService.login(dto, this.getRequestContext(request));
+    const result = await this.authService.login(dto, clientInfo);
     this.authTokenService.setAuthCookies(response, result.accessToken, result.refreshToken);
 
     return result;
@@ -72,6 +74,7 @@ export class AuthController {
   @ApiUnauthorizedResponse({ description: "Missing or invalid refresh token" })
   async refresh(
     @Req() request: Request,
+    @RequestClientInfo() clientInfo: IRequestClientInfo,
     @Res({ passthrough: true }) response: Response
   ): Promise<AuthSessionResponseDto> {
     const refreshToken = request.cookies[this.configService.get("AUTH_REFRESH_COOKIE_NAME")];
@@ -79,7 +82,7 @@ export class AuthController {
     if (!refreshToken) {
       throw new UnauthorizedException("Missing refresh token");
     }
-    const result = await this.authService.refresh(refreshToken, this.getRequestContext(request));
+    const result = await this.authService.refresh(refreshToken, clientInfo);
     this.authTokenService.setAuthCookies(response, result.accessToken, result.refreshToken);
 
     return result;
@@ -88,14 +91,18 @@ export class AuthController {
   @Post("logout")
   @ApiOkResponse({ description: "Logged out successfully" })
   @ApiUnauthorizedResponse({ description: "Missing or invalid refresh token" })
-  async logout(@Req() request: Request, @Res({ passthrough: true }) response: Response) {
+  async logout(
+    @Req() request: Request,
+    @RequestClientInfo() clientInfo: IRequestClientInfo,
+    @Res({ passthrough: true }) response: Response
+  ) {
     const refreshToken = request.cookies[this.configService.get("AUTH_REFRESH_COOKIE_NAME")];
 
     if (!refreshToken) {
       throw new UnauthorizedException("Missing refresh token");
     }
 
-    await this.authService.logout(refreshToken, this.getRequestContext(request));
+    await this.authService.logout(refreshToken, clientInfo);
     this.authTokenService.clearAuthCookies(response);
 
     return { success: true };
@@ -107,12 +114,5 @@ export class AuthController {
   @ApiUnauthorizedResponse({ description: "Invalid or expired access token" })
   async me(@CurrentUser("sub") userId: string): Promise<AuthUserResponseDto> {
     return this.authService.me(userId);
-  }
-
-  private getRequestContext(request: Request) {
-    return {
-      userAgent: request.get("user-agent") ?? null,
-      ipAddress: request.ip ?? null,
-    };
   }
 }

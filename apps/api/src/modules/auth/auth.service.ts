@@ -5,7 +5,7 @@ import { ConflictException, Injectable, UnauthorizedException } from "@nestjs/co
 
 import type { Prisma } from "../../generated/prisma/client.js";
 import { PrismaService } from "../../prisma/prisma.service.js";
-import type { AuthRequestContext } from "./auth.types.js";
+import type { IRequestClientInfo } from "../../types/request-client-info.types.js";
 import { AuthTokenService } from "./auth-token.service.js";
 import type { AuthUserResponseDto } from "./dto/auth-user-response.dto.js";
 import type { LoginRequestDto } from "./dto/request/login-request.dto.js";
@@ -27,7 +27,7 @@ export class AuthService {
     private readonly authTokenService: AuthTokenService
   ) {}
 
-  async register(dto: RegisterRequestDto, context: AuthRequestContext) {
+  async register(dto: RegisterRequestDto, context: IRequestClientInfo) {
     const existingUser = await this.prismaService.user.findUnique({
       where: { email: dto.email },
       select: { id: true },
@@ -49,7 +49,7 @@ export class AuthService {
         data: {
           actorUserId: user.id,
           type: "auth.user_registered",
-          payload: { ipAddress: context.ipAddress, userAgent: context.userAgent },
+          payload: { ipAddress: context.ip, userAgent: context.userAgent },
         },
       });
 
@@ -57,7 +57,7 @@ export class AuthService {
     });
   }
 
-  async login(dto: LoginRequestDto, context: AuthRequestContext): Promise<AuthSessionResponseDto> {
+  async login(dto: LoginRequestDto, context: IRequestClientInfo): Promise<AuthSessionResponseDto> {
     const user = await this.prismaService.user.findUnique({
       where: { email: dto.email },
       omit: { passwordHash: false },
@@ -87,7 +87,7 @@ export class AuthService {
 
   async refresh(
     refreshToken: string,
-    context: AuthRequestContext
+    context: IRequestClientInfo
   ): Promise<AuthSessionResponseDto> {
     const tokenPayload = await this.authTokenService.verifyRefreshToken(refreshToken);
 
@@ -118,7 +118,7 @@ export class AuthService {
           currentRefreshJti: sessionTokens.refreshTokenJti,
           expiresAt: sessionTokens.refreshTokenExpiresAt,
           userAgent: context.userAgent ?? session.userAgent,
-          ipAddress: context.ipAddress ?? session.ipAddress,
+          ipAddress: context.ip ?? session.ipAddress,
         },
       });
 
@@ -128,7 +128,7 @@ export class AuthService {
           type: "auth.token_refreshed",
           payload: {
             sessionId: session.id,
-            ipAddress: context.ipAddress,
+            ipAddress: context.ip,
             userAgent: context.userAgent,
           },
         },
@@ -142,7 +142,7 @@ export class AuthService {
     });
   }
 
-  async logout(refreshToken: string, context: AuthRequestContext): Promise<void> {
+  async logout(refreshToken: string, context: IRequestClientInfo): Promise<void> {
     if (!refreshToken) {
       throw new UnauthorizedException("Missing refresh token");
     }
@@ -173,7 +173,7 @@ export class AuthService {
           type: "auth.user_logged_out",
           payload: {
             sessionId: session.id,
-            ipAddress: context.ipAddress,
+            ipAddress: context.ip,
             userAgent: context.userAgent,
           },
         },
@@ -200,7 +200,7 @@ export class AuthService {
   private async createSessionResponse(
     tx: Prisma.TransactionClient,
     user: AuthUserResponseDto,
-    context: AuthRequestContext,
+    context: IRequestClientInfo,
     auditType: string,
     auditPayload: Record<string, unknown>
   ): Promise<AuthSessionResponseDto> {
@@ -215,7 +215,7 @@ export class AuthService {
         currentRefreshJti: sessionTokens.refreshTokenJti,
         expiresAt: sessionTokens.refreshTokenExpiresAt,
         userAgent: context.userAgent,
-        ipAddress: context.ipAddress,
+        ipAddress: context.ip,
       },
     });
 
@@ -226,7 +226,7 @@ export class AuthService {
         payload: {
           ...auditPayload,
           sessionId,
-          ipAddress: context.ipAddress,
+          ipAddress: context.ip,
           userAgent: context.userAgent,
         },
       },

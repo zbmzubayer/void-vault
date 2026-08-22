@@ -1,8 +1,3 @@
-export interface AuthRequestContext {
-  userAgent?: string | null;
-  ipAddress?: string | null;
-}
-
 export interface JWTClaims {
   sub: string;
   jti: string;
