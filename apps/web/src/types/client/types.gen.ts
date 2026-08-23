@@ -7,7 +7,28 @@ export type ClientOptions = {
 export type RegisterRequestDto = {
   name: string;
   email: string;
-  password: string;
+  /**
+   * Client-derived authentication verifier (HKDF of the master key), base64url-encoded. The raw master password never reaches the server.
+   */
+  authVerifier: string;
+  kdfAlgorithm: "PBKDF2-SHA256";
+  kdfIterations: number;
+  /**
+   * Random client-generated KDF salt, base64url-encoded
+   */
+  kdfSalt: string;
+  /**
+   * Vault key wrapped with the client-derived KEK, base64url-encoded
+   */
+  wrappedVaultKey: string;
+  /**
+   * AES-GCM IV used for key wrapping, base64url-encoded
+   */
+  wrapIv: string;
+  /**
+   * AES-GCM auth tag for key wrapping, base64url-encoded
+   */
+  wrapAuthTag: string;
 };
 
 export type AuthUserResponseDto = {
@@ -19,13 +40,83 @@ export type AuthUserResponseDto = {
 
 export type LoginRequestDto = {
   email: string;
-  password: string;
+  /**
+   * Client-derived authentication verifier, base64url-encoded
+   */
+  authVerifier: string;
+};
+
+export type KeyMaterialResponseDto = {
+  kdfAlgorithm: string;
+  kdfIterations: number;
+  /**
+   * Base64url-encoded KDF salt
+   */
+  kdfSalt: string;
+  /**
+   * Vault key wrapped with the client-derived KEK, base64url-encoded
+   */
+  wrappedVaultKey: string;
+  /**
+   * AES-GCM IV used for key wrapping, base64url-encoded
+   */
+  wrapIv: string;
+  /**
+   * AES-GCM auth tag for key wrapping, base64url-encoded
+   */
+  wrapAuthTag: string;
 };
 
 export type AuthSessionResponseDto = {
   accessToken: string;
   refreshToken: string;
   user: AuthUserResponseDto;
+  /**
+   * KDF parameters and wrapped vault key needed to unlock the vault locally
+   */
+  keyMaterial: KeyMaterialResponseDto;
+};
+
+export type KdfParamsRequestDto = {
+  email: string;
+};
+
+export type KdfParamsResponseDto = {
+  kdfAlgorithm: string;
+  kdfIterations: number;
+  /**
+   * Base64url-encoded KDF salt
+   */
+  kdfSalt: string;
+};
+
+export type ChangePasswordRequestDto = {
+  /**
+   * Verifier derived from the current master password
+   */
+  currentAuthVerifier: string;
+  /**
+   * Verifier derived from the new master password
+   */
+  newAuthVerifier: string;
+  kdfAlgorithm: "PBKDF2-SHA256";
+  kdfIterations: number;
+  /**
+   * New random client-generated KDF salt, base64url-encoded
+   */
+  kdfSalt: string;
+  /**
+   * Same vault key re-wrapped with the new KEK, base64url-encoded
+   */
+  wrappedVaultKey: string;
+  /**
+   * AES-GCM IV used for the new key wrap, base64url-encoded
+   */
+  wrapIv: string;
+  /**
+   * AES-GCM auth tag for the new key wrap, base64url-encoded
+   */
+  wrapAuthTag: string;
 };
 
 /**
@@ -304,6 +395,62 @@ export type AuthControllerLogoutV1Errors = {
 export type AuthControllerLogoutV1Responses = {
   /**
    * Logged out successfully
+   */
+  200: unknown;
+};
+
+export type AuthControllerGetKdfParamsV1Data = {
+  body: KdfParamsRequestDto;
+  path?: never;
+  query?: never;
+  url: "/api/v1/auth/kdf-params";
+};
+
+export type AuthControllerGetKdfParamsV1Responses = {
+  200: KdfParamsResponseDto;
+};
+
+export type AuthControllerGetKdfParamsV1Response =
+  AuthControllerGetKdfParamsV1Responses[keyof AuthControllerGetKdfParamsV1Responses];
+
+export type AuthControllerGetKeyMaterialV1Data = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/api/v1/auth/keys";
+};
+
+export type AuthControllerGetKeyMaterialV1Errors = {
+  /**
+   * Invalid or expired access token
+   */
+  401: unknown;
+};
+
+export type AuthControllerGetKeyMaterialV1Responses = {
+  200: KeyMaterialResponseDto;
+};
+
+export type AuthControllerGetKeyMaterialV1Response =
+  AuthControllerGetKeyMaterialV1Responses[keyof AuthControllerGetKeyMaterialV1Responses];
+
+export type AuthControllerChangePasswordV1Data = {
+  body: ChangePasswordRequestDto;
+  path?: never;
+  query?: never;
+  url: "/api/v1/auth/change-password";
+};
+
+export type AuthControllerChangePasswordV1Errors = {
+  /**
+   * Current password is incorrect
+   */
+  401: unknown;
+};
+
+export type AuthControllerChangePasswordV1Responses = {
+  /**
+   * Password changed; all sessions revoked
    */
   200: unknown;
 };

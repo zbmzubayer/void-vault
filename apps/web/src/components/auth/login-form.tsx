@@ -47,8 +47,11 @@ export function LoginForm() {
       <Controller
         name="email"
         control={form.control}
-        render={({ field, fieldState: { error } }) => (
-          <Field {...field}>
+        render={({
+          field: { name, ...fieldProps },
+          fieldState: { invalid, isTouched, isDirty, error },
+        }) => (
+          <Field name={name} invalid={invalid} touched={isTouched} dirty={isDirty}>
             <div className="flex w-full items-center justify-between">
               <FieldLabel>Email</FieldLabel>
               <FieldError match={!!error} className="flex items-center gap-1">
@@ -56,15 +59,18 @@ export function LoginForm() {
                 {error?.message}
               </FieldError>
             </div>
-            <Input placeholder="Enter your email" />
+            <Input placeholder="Enter your email" {...fieldProps} />
           </Field>
         )}
       />
       <Controller
         name="password"
         control={form.control}
-        render={({ field, fieldState: { error } }) => (
-          <Field {...field}>
+        render={({
+          field: { name, ...fieldProps },
+          fieldState: { invalid, isTouched, isDirty, error },
+        }) => (
+          <Field name={name} invalid={invalid} touched={isTouched} dirty={isDirty}>
             <div className="flex w-full items-center justify-between">
               <FieldLabel>Password</FieldLabel>
               <FieldError match={!!error} className="flex items-center gap-1">
@@ -72,7 +78,7 @@ export function LoginForm() {
                 {error?.message}
               </FieldError>
             </div>
-            <PasswordInput placeholder="Enter your password" />
+            <PasswordInput placeholder="Enter your password" {...fieldProps} />
           </Field>
         )}
       />
