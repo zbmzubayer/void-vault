@@ -14,20 +14,26 @@ enum AuthenticatorType {
 }
 
 model User {
-  id             String          @id @default(uuid(7)) @db.Uuid
-  name           String
-  email          String          @unique
-  passwordHash   String          @map("password_hash")
-  emailVerified  Boolean         @default(false) @map("email_verified")
-  createdAt      DateTime        @default(now()) @map("created_at") @db.Timestamptz
-  updatedAt      DateTime        @updatedAt @map("updated_at") @db.Timestamptz
-  deletedAt      DateTime?       @map("deleted_at") @db.Timestamptz
-  sessions       Session[]
-  authenticators Authenticator[]
-  recoveryCodes  RecoveryCode[]
-  folders        Folder[]
-  vaultItems     VaultItem[]
-  auditEvents    AuditEvent[]    @relation("ActorAuditEvents")
+  id              String          @id @default(uuid(7)) @db.Uuid
+  name            String
+  email           String          @unique
+  passwordHash    String          @map("password_hash") // Argon2id hash of the client-derived auth verifier — never the raw password
+  kdfAlgorithm    String          @default("PBKDF2-SHA256") @map("kdf_algorithm")
+  kdfIterations   Int             @default(600000) @map("kdf_iterations")
+  kdfSalt         String          @map("kdf_salt")
+  wrappedVaultKey String          @map("wrapped_vault_key") // Random AES-256-GCM vault key wrapped by the client-derived KEK
+  wrapIv          String          @map("wrap_iv")
+  wrapAuthTag     String          @map("wrap_auth_tag")
+  emailVerified   Boolean         @default(false) @map("email_verified")
+  createdAt       DateTime        @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt       DateTime        @updatedAt @map("updated_at") @db.Timestamptz
+  deletedAt       DateTime?       @map("deleted_at") @db.Timestamptz
+  sessions        Session[]
+  authenticators  Authenticator[]
+  recoveryCodes   RecoveryCode[]
+  folders         Folder[]
+  vaultItems      VaultItem[]
+  auditEvents     AuditEvent[]    @relation("ActorAuditEvents")
 
   @@index([deletedAt])
   @@map("users")

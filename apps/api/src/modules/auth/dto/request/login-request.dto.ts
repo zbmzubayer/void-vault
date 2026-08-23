@@ -1,5 +1,5 @@
 import { Transform } from "class-transformer";
-import { IsEmail, IsString, MaxLength, MinLength } from "class-validator";
+import { IsEmail, IsString, Matches, MaxLength, MinLength } from "class-validator";
 
 import { ApiProperty } from "@nestjs/swagger";
 
@@ -9,9 +9,13 @@ export class LoginRequestDto {
   @Transform(({ value }) => value.trim().toLowerCase())
   email: string;
 
-  @ApiProperty({ example: "strongPassword123" })
+  @ApiProperty({
+    description: "Client-derived authentication verifier, base64url-encoded",
+    example: "dGhpcyBpcyBub3QgYSByZWFsIHZlcmlmaWVy",
+  })
   @IsString()
-  @MinLength(8)
-  @MaxLength(128)
-  password: string;
+  @MinLength(43)
+  @MaxLength(64)
+  @Matches(/^[A-Za-z0-9_-]+$/, { message: "authVerifier must be base64url-encoded" })
+  authVerifier: string;
 }

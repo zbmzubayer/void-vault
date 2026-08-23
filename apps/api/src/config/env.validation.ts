@@ -27,6 +27,8 @@ const envSchema = z.object({
   // Auth
   AUTH_ACCESS_TOKEN_SECRET: z.string().min(32),
   AUTH_REFRESH_TOKEN_SECRET: z.string().min(32),
+  // Pepper for deterministic fake KDF salts on the pre-login endpoint (email-enumeration defense)
+  AUTH_KDF_PARAMS_PEPPER: z.string().min(32),
   AUTH_ACCESS_TOKEN_TTL: z
     .string()
     .regex(

@@ -1,16 +1,24 @@
-import { createHash, randomUUID } from "node:crypto";
+import { createHash, createHmac, randomUUID } from "node:crypto";
 import argon2 from "argon2";
 
 import { ConflictException, Injectable, UnauthorizedException } from "@nestjs/common";
+import { ConfigService } from "@nestjs/config";
 
+import type { AppEnv } from "../../config/env.validation.js";
 import { AuditActorType, type Prisma } from "../../generated/prisma/client.js";
 import { PrismaService } from "../../prisma/prisma.service.js";
 import type { IRequestClientInfo } from "../../types/request-client-info.types.js";
 import { AuthTokenService } from "./auth-token.service.js";
 import type { AuthUserResponseDto } from "./dto/auth-user-response.dto.js";
+import type { ChangePasswordRequestDto } from "./dto/request/change-password-request.dto.js";
+import type { KdfParamsRequestDto } from "./dto/request/kdf-params-request.dto.js";
 import type { LoginRequestDto } from "./dto/request/login-request.dto.js";
 import type { RegisterRequestDto } from "./dto/request/register-request.dto.js";
 import type { AuthSessionResponseDto } from "./dto/response/auth-session-response.dto.js";
+import type {
+  KdfParamsResponseDto,
+  KeyMaterialResponseDto,
+} from "./dto/response/key-material-response.dto.js";
 
 const passwordHashOptions: argon2.HashOptions = {
   type: argon2.argon2id,
@@ -20,11 +28,21 @@ const passwordHashOptions: argon2.HashOptions = {
   hashLength: 32,
 } as const;
 
+const keyMaterialSelect = {
+  kdfAlgorithm: true,
+  kdfIterations: true,
+  kdfSalt: true,
+  wrappedVaultKey: true,
+  wrapIv: true,
+  wrapAuthTag: true,
+} as const;
+
 @Injectable()
 export class AuthService {
   constructor(
     private readonly prismaService: PrismaService,
-    private readonly authTokenService: AuthTokenService
+    private readonly authTokenService: AuthTokenService,
+    private readonly configService: ConfigService<AppEnv, true>
   ) {}
 
   async register(dto: RegisterRequestDto, context: IRequestClientInfo) {
@@ -37,11 +55,23 @@ export class AuthService {
       throw new ConflictException("An account with that email already exists");
     }
 
-    const passwordHash = await argon2.hash(dto.password, passwordHashOptions);
+    // Zero-knowledge: dto.authVerifier is a client-derived HKDF output, never the
+    // raw master password. It is hashed again server-side for defense in depth.
+    const passwordHash = await argon2.hash(dto.authVerifier, passwordHashOptions);
 
     return this.prismaService.$transaction(async (tx) => {
       const user = await tx.user.create({
-        data: { name: dto.name, email: dto.email, passwordHash },
+        data: {
+          name: dto.name,
+          email: dto.email,
+          passwordHash,
+          kdfAlgorithm: dto.kdfAlgorithm,
+          kdfIterations: dto.kdfIterations,
+          kdfSalt: dto.kdfSalt,
+          wrappedVaultKey: dto.wrappedVaultKey,
+          wrapIv: dto.wrapIv,
+          wrapAuthTag: dto.wrapAuthTag,
+        },
         select: { id: true, name: true, email: true, emailVerified: true },
       });
 
@@ -70,7 +100,7 @@ export class AuthService {
       throw new UnauthorizedException("Invalid email or password");
     }
 
-    const passwordMatches = await argon2.verify(user.passwordHash, dto.password);
+    const passwordMatches = await argon2.verify(user.passwordHash, dto.authVerifier);
 
     if (!passwordMatches) {
       throw new UnauthorizedException("Invalid email or password");
@@ -82,8 +112,122 @@ export class AuthService {
         select: { id: true, name: true, email: true, emailVerified: true },
       });
 
-      return this.createSessionResponse(tx, authUser, context, "auth.user_logged_in", {
-        email: dto.email,
+      const keyMaterial: KeyMaterialResponseDto = {
+        kdfAlgorithm: user.kdfAlgorithm,
+        kdfIterations: user.kdfIterations,
+        kdfSalt: user.kdfSalt,
+        wrappedVaultKey: user.wrappedVaultKey,
+        wrapIv: user.wrapIv,
+        wrapAuthTag: user.wrapAuthTag,
+      };
+
+      return this.createSessionResponse(
+        tx,
+        authUser,
+        context,
+        "auth.user_logged_in",
+        {
+          email: dto.email,
+        },
+        keyMaterial
+      );
+    });
+  }
+
+  /**
+   * Pre-login endpoint: returns the KDF parameters a client needs to derive its
+   * keys before authenticating. Unknown emails receive a deterministic fake salt
+   * (HMAC of the email with a server-side pepper) so responses are
+   * indistinguishable and accounts cannot be enumerated.
+   */
+  async getKdfParams(dto: KdfParamsRequestDto): Promise<KdfParamsResponseDto> {
+    const user = await this.prismaService.user.findFirst({
+      where: { email: dto.email, deletedAt: null },
+      select: { kdfAlgorithm: true, kdfIterations: true, kdfSalt: true },
+    });
+
+    if (!user) {
+      const pepper = this.configService.get("AUTH_KDF_PARAMS_PEPPER");
+      const fakeSalt = createHmac("sha256", pepper)
+        .update(dto.email)
+        .digest()
+        .subarray(0, 16)
+        .toString("base64url");
+
+      return {
+        kdfAlgorithm: "PBKDF2-SHA256",
+        kdfIterations: 600000,
+        kdfSalt: fakeSalt,
+      };
+    }
+
+    return user;
+  }
+
+  /** Key material for the authenticated user — powers the local unlock flow. */
+  async getKeyMaterial(userId: string): Promise<KeyMaterialResponseDto> {
+    const keyMaterial = await this.prismaService.user.findFirst({
+      where: { id: userId, deletedAt: null },
+      select: keyMaterialSelect,
+    });
+
+    if (!keyMaterial) {
+      throw new UnauthorizedException("User session is no longer valid");
+    }
+
+    return keyMaterial;
+  }
+
+  async changePassword(
+    userId: string,
+    dto: ChangePasswordRequestDto,
+    context: IRequestClientInfo
+  ): Promise<void> {
+    const user = await this.prismaService.user.findFirst({
+      where: { id: userId, deletedAt: null },
+      omit: { passwordHash: false },
+    });
+
+    if (!user) {
+      throw new UnauthorizedException("User session is no longer valid");
+    }
+
+    const verifierMatches = await argon2.verify(user.passwordHash, dto.currentAuthVerifier);
+
+    if (!verifierMatches) {
+      throw new UnauthorizedException("Current password is incorrect");
+    }
+
+    const passwordHash = await argon2.hash(dto.newAuthVerifier, passwordHashOptions);
+
+    await this.prismaService.$transaction(async (tx) => {
+      await tx.user.update({
+        where: { id: user.id },
+        data: {
+          passwordHash,
+          kdfAlgorithm: dto.kdfAlgorithm,
+          kdfIterations: dto.kdfIterations,
+          kdfSalt: dto.kdfSalt,
+          wrappedVaultKey: dto.wrappedVaultKey,
+          wrapIv: dto.wrapIv,
+          wrapAuthTag: dto.wrapAuthTag,
+        },
+      });
+
+      // Invalidate every session — the client must re-authenticate everywhere.
+      await tx.session.updateMany({
+        where: { userId: user.id, revokedAt: null },
+        data: { revokedAt: new Date() },
+      });
+
+      await tx.auditEvent.create({
+        data: {
+          actorUserId: user.id,
+          actorUserType: AuditActorType.USER,
+          type: "auth.password_changed",
+          ipAddress: context.ip,
+          userAgent: context.userAgent,
+        },
       });
     });
   }
@@ -99,7 +243,13 @@ export class AuthService {
         where: { id: tokenPayload.sid },
         include: {
           user: {
-            select: { id: true, name: true, email: true, emailVerified: true },
+            select: {
+              id: true,
+              name: true,
+              email: true,
+              emailVerified: true,
+              ...keyMaterialSelect,
+            },
           },
         },
       });
@@ -136,10 +286,21 @@ export class AuthService {
         },
       });
 
+      const {
+        kdfAlgorithm,
+        kdfIterations,
+        kdfSalt,
+        wrappedVaultKey,
+        wrapIv,
+        wrapAuthTag,
+        ...authUser
+      } = session.user;
+
       return {
-        user: session.user,
+        user: authUser,
         accessToken: sessionTokens.accessToken,
         refreshToken: sessionTokens.refreshToken,
+        keyMaterial: { kdfAlgorithm, kdfIterations, kdfSalt, wrappedVaultKey, wrapIv, wrapAuthTag },
       };
     });
   }
@@ -203,7 +364,8 @@ export class AuthService {
     user: AuthUserResponseDto,
     context: IRequestClientInfo,
     auditType: string,
-    auditPayload: Record<string, unknown>
+    auditPayload: Record<string, unknown>,
+    keyMaterial: KeyMaterialResponseDto
   ): Promise<AuthSessionResponseDto> {
     const sessionId = randomUUID();
     const sessionTokens = await this.issueSessionTokens(user, sessionId);
@@ -236,6 +398,7 @@ export class AuthService {
       user,
       accessToken: sessionTokens.accessToken,
       refreshToken: sessionTokens.refreshToken,
+      keyMaterial,
     };
   }
 
