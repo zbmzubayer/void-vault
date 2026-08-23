@@ -45,13 +45,11 @@ export class AuthController {
   @Throttle({ default: { limit: 3, ttl: 600_000 } })
   @ApiCreatedResponse({ type: AuthUserResponseDto })
   @ApiConflictResponse({ description: "An account with that email already exists" })
-  async register(
+  register(
     @Body() dto: RegisterRequestDto,
     @RequestClientInfo() clientInfo: IRequestClientInfo
   ): Promise<AuthUserResponseDto> {
-    const result = await this.authService.register(dto, clientInfo);
-
-    return result;
+    return this.authService.register(dto, clientInfo);
   }
 
   @Post("login")
@@ -112,7 +110,7 @@ export class AuthController {
   @Get("me")
   @ApiOkResponse({ type: AuthUserResponseDto })
   @ApiUnauthorizedResponse({ description: "Invalid or expired access token" })
-  async me(@CurrentUser("sub") userId: string): Promise<AuthUserResponseDto> {
+  async me(@CurrentUser("id") userId: string): Promise<AuthUserResponseDto> {
     return this.authService.me(userId);
   }
 }
