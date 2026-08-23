@@ -8,6 +8,7 @@ import { AppService } from "./app.service.js";
 import type { AppEnv } from "./config/env.validation.js";
 import { validateEnv } from "./config/env.validation.js";
 import { AuthModule } from "./modules/auth/auth.module.js";
+import { AuthGuard } from "./modules/auth/guards/auth.guard.js";
 import { PrismaModule } from "./prisma/prisma.module.js";
 
 @Module({
@@ -35,6 +36,10 @@ import { PrismaModule } from "./prisma/prisma.module.js";
     {
       provide: APP_GUARD,
       useClass: ThrottlerGuard,
+    },
+    {
+      provide: APP_GUARD,
+      useClass: AuthGuard,
     },
   ],
 })

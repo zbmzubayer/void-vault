@@ -1,15 +1,6 @@
 import type { Request, Response } from "express";
 
-import {
-  Body,
-  Controller,
-  Get,
-  Post,
-  Req,
-  Res,
-  UnauthorizedException,
-  UseGuards,
-} from "@nestjs/common";
+import { Body, Controller, Get, Post, Req, Res, UnauthorizedException } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import {
   ApiConflictResponse,
@@ -26,11 +17,11 @@ import type { IRequestClientInfo } from "../../types/request-client-info.types.j
 import { AuthService } from "./auth.service.js";
 import { AuthTokenService } from "./auth-token.service.js";
 import { CurrentUser } from "./decorators/current-user.decorator.js";
+import { Public } from "./decorators/public.decorator.js";
 import { AuthUserResponseDto } from "./dto/auth-user-response.dto.js";
 import { LoginRequestDto } from "./dto/request/login-request.dto.js";
 import { RegisterRequestDto } from "./dto/request/register-request.dto.js";
 import { AuthSessionResponseDto } from "./dto/response/auth-session-response.dto.js";
-import { AuthGuard } from "./guards/auth.guard.js";
 
 @ApiTags("Auth")
 @Controller("auth")
@@ -41,6 +32,7 @@ export class AuthController {
     private readonly configService: ConfigService<AppEnv, true>
   ) {}
 
+  @Public()
   @Post("register")
   @Throttle({ default: { limit: 3, ttl: 600_000 } })
   @ApiCreatedResponse({ type: AuthUserResponseDto })
@@ -52,6 +44,7 @@ export class AuthController {
     return this.authService.register(dto, clientInfo);
   }
 
+  @Public()
   @Post("login")
   @Throttle({ default: { limit: 5, ttl: 60_000 } })
   @ApiOkResponse({ type: AuthSessionResponseDto })
@@ -67,6 +60,7 @@ export class AuthController {
     return result;
   }
 
+  @Public()
   @Post("refresh")
   @ApiOkResponse({ type: AuthSessionResponseDto })
   @ApiUnauthorizedResponse({ description: "Missing or invalid refresh token" })
@@ -86,6 +80,7 @@ export class AuthController {
     return result;
   }
 
+  @Public()
   @Post("logout")
   @ApiOkResponse({ description: "Logged out successfully" })
   @ApiUnauthorizedResponse({ description: "Missing or invalid refresh token" })
@@ -106,7 +101,6 @@ export class AuthController {
     return { success: true };
   }
 
-  @UseGuards(AuthGuard)
   @Get("me")
   @ApiOkResponse({ type: AuthUserResponseDto })
   @ApiUnauthorizedResponse({ description: "Invalid or expired access token" })
