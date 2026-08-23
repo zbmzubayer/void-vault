@@ -117,6 +117,7 @@ model Folder {
   user       User        @relation(fields: [userId], references: [id], onDelete: Cascade)
   vaultItems VaultItem[]
 
+  @@index([userId])
   @@map("folders")
 }
 
@@ -139,11 +140,14 @@ model VaultItem {
   authTag        String        @map("auth_tag")
   isFavorite     Boolean       @default(false) @map("is_favorite")
   isTrash        Boolean       @default(false) @map("is_trash")
+  trashedAt      DateTime?     @map("trashed_at") @db.Timestamptz
   createdAt      DateTime      @default(now()) @map("created_at") @db.Timestamptz
   updatedAt      DateTime      @updatedAt @map("updated_at") @db.Timestamptz
 
   user   User    @relation(fields: [userId], references: [id], onDelete: Cascade)
   folder Folder? @relation(fields: [folderId], references: [id], onDelete: SetNull)
 
+  @@index([userId, isTrash])
+  @@index([userId, folderId])
   @@map("vault_items")
 }

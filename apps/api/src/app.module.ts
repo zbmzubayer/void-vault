@@ -9,6 +9,7 @@ import type { AppEnv } from "./config/env.validation.js";
 import { validateEnv } from "./config/env.validation.js";
 import { AuthModule } from "./modules/auth/auth.module.js";
 import { AuthGuard } from "./modules/auth/guards/auth.guard.js";
+import { VaultModule } from "./modules/vault/vault.module.js";
 import { PrismaModule } from "./prisma/prisma.module.js";
 
 @Module({
@@ -29,6 +30,7 @@ import { PrismaModule } from "./prisma/prisma.module.js";
     }),
     PrismaModule,
     AuthModule,
+    VaultModule,
   ],
   controllers: [AppController],
   providers: [
