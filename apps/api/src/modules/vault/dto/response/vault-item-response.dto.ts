@@ -10,7 +10,7 @@ export class VaultItemResponseDto {
   @ApiProperty({ format: "uuid" })
   userId: string;
 
-  @ApiProperty({ format: "uuid", nullable: true })
+  @ApiProperty({ type: "string", format: "uuid", nullable: true })
   folderId: string | null;
 
   @ApiProperty({

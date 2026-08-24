@@ -57,7 +57,17 @@ export class VaultItemService {
 
     const item = await this.prisma.vaultItem.update({
       where: { id: itemId },
-      data: { ...dto },
+      data: {
+        type: dto.type,
+        encryptedData: dto.encryptedData,
+        iv: dto.iv,
+        authTag: dto.authTag,
+        encryptedTitle: dto.encryptedTitle,
+        isFavorite: dto.isFavorite,
+        folderId: dto.folderId,
+        isTrash: dto.isTrash,
+        trashedAt: dto.isTrash === true ? new Date() : dto.isTrash === false ? null : undefined,
+      },
     });
     return VaultItemResponseDto.fromModel(item);
   }
