@@ -130,7 +130,7 @@ export class AuthTokenService {
       httpOnly: true,
       secure: isProduction,
       sameSite: "strict",
-      path: "/api",
+      path: "/",
       maxAge: this.accessTokenTTL,
     });
 
@@ -138,14 +138,14 @@ export class AuthTokenService {
       httpOnly: true,
       secure: isProduction,
       sameSite: "strict",
-      path: "/api",
+      path: "/",
       maxAge: this.refreshTokenTTL,
     });
   }
 
   clearAuthCookies(res: Response): void {
-    res.clearCookie(this.configService.get("AUTH_ACCESS_COOKIE_NAME"), { path: "/api" });
-    res.clearCookie(this.configService.get("AUTH_REFRESH_COOKIE_NAME"), { path: "/api" });
+    res.clearCookie(this.configService.get("AUTH_ACCESS_COOKIE_NAME"), { path: "/" });
+    res.clearCookie(this.configService.get("AUTH_REFRESH_COOKIE_NAME"), { path: "/" });
   }
 
   private async encryptJWT<T extends AccessTokenPayload | RefreshTokenPayload>(
