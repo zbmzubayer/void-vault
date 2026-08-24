@@ -73,6 +73,16 @@ export const getKeyMaterialService = async () => {
   return await apiFetchClient<KeyMaterialResponseDto>("/auth/keys", { method: "GET" });
 };
 
+/** Current authenticated user profile. */
+export const getMeService = async (): Promise<AuthUserResponseDto> => {
+  return await apiFetchClient<AuthUserResponseDto>("/auth/me", { method: "GET" });
+};
+
+/** Logs the user out and revokes the session server-side. */
+export const logoutService = async (): Promise<void> => {
+  await apiFetchClient("/auth/logout", { method: "POST" });
+};
+
 /** Re-derives the master key and unwraps the vault key after a page reload. */
 export const unlockVaultService = async (password: string) => {
   const keyMaterial = await getKeyMaterialService();

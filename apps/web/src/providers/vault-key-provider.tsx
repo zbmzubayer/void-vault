@@ -1,6 +1,8 @@
 "use client";
 
-import { createContext, useContext, useEffect, useSyncExternalStore } from "react";
+import { createContext, useCallback, useContext, useEffect, useSyncExternalStore } from "react";
+
+import { useQueryClient } from "@tanstack/react-query";
 
 import { clearVaultKey, getVaultKey, subscribeVaultKey } from "@/lib/vault-key-store";
 
@@ -17,11 +19,17 @@ const VaultKeyContext = createContext<VaultKeyContextValue>({
 });
 
 export function VaultKeyProvider({ children }: { children: React.ReactNode }) {
+  const queryClient = useQueryClient();
   const isUnlocked = useSyncExternalStore(
     subscribeVaultKey,
     () => getVaultKey() !== null,
     () => false
   );
+
+  const lockVault = useCallback(() => {
+    clearVaultKey();
+    queryClient.removeQueries({ queryKey: ["vault"] });
+  }, [queryClient]);
 
   useEffect(() => {
     // Best-effort: drop the key when the tab is closed or reloaded.
@@ -30,7 +38,7 @@ export function VaultKeyProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   return (
-    <VaultKeyContext.Provider value={{ isUnlocked, lockVault: clearVaultKey }}>
+    <VaultKeyContext.Provider value={{ isUnlocked, lockVault }}>
       {children}
     </VaultKeyContext.Provider>
   );
