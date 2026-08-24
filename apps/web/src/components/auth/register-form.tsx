@@ -30,9 +30,6 @@ export function RegisterForm() {
 
   const { mutateAsync, error, isSuccess } = useMutation({
     mutationFn: registerService,
-    onSuccess: (data) => {
-      console.log("Registration successful", data);
-    },
   });
 
   async function onSubmit(data: RegisterDto) {
@@ -89,13 +86,13 @@ export function RegisterForm() {
         }) => (
           <Field name={name} invalid={invalid} touched={isTouched} dirty={isDirty}>
             <div className="flex w-full items-center justify-between">
-              <FieldLabel>Password</FieldLabel>
+              <FieldLabel>Master Password</FieldLabel>
               <FieldError match={!!error} className="flex items-center gap-1">
                 <IconAlertCircle className="size-3.5" />
                 {error?.message}
               </FieldError>
             </div>
-            <PasswordInput placeholder="Enter your password" {...fieldProps} />
+            <PasswordInput placeholder="Enter your master password" {...fieldProps} />
           </Field>
         )}
       />
@@ -108,13 +105,13 @@ export function RegisterForm() {
         }) => (
           <Field name={name} invalid={invalid} touched={isTouched} dirty={isDirty}>
             <div className="flex w-full items-center justify-between">
-              <FieldLabel>Confirm Password</FieldLabel>
+              <FieldLabel>Confirm Master Password</FieldLabel>
               <FieldError match={!!error} className="flex items-center gap-1">
                 <IconAlertCircle className="size-3.5" />
                 {error?.message}
               </FieldError>
             </div>
-            <PasswordInput placeholder="Confirm your password" {...fieldProps} />
+            <PasswordInput placeholder="Confirm your master password" {...fieldProps} />
           </Field>
         )}
       />

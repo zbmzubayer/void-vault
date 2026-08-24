@@ -32,8 +32,7 @@ export function LoginForm() {
 
   const { mutateAsync, error } = useMutation({
     mutationFn: loginService,
-    onSuccess: (data) => {
-      console.log("Login successful", data);
+    onSuccess: () => {
       router.replace("/vault");
     },
   });
@@ -72,13 +71,13 @@ export function LoginForm() {
         }) => (
           <Field name={name} invalid={invalid} touched={isTouched} dirty={isDirty}>
             <div className="flex w-full items-center justify-between">
-              <FieldLabel>Password</FieldLabel>
+              <FieldLabel>Master Password</FieldLabel>
               <FieldError match={!!error} className="flex items-center gap-1">
                 <IconAlertCircle className="size-3.5" />
                 {error?.message}
               </FieldError>
             </div>
-            <PasswordInput placeholder="Enter your password" {...fieldProps} />
+            <PasswordInput placeholder="Enter your master password" {...fieldProps} />
           </Field>
         )}
       />
