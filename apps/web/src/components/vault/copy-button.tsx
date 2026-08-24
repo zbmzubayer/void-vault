@@ -27,7 +27,8 @@ export function CopyButton({
 }: CopyButtonProps) {
   const [copied, setCopied] = useState(false);
 
-  async function handleCopy() {
+  async function handleCopy(event: React.MouseEvent<HTMLButtonElement>) {
+    event.stopPropagation();
     try {
       await navigator.clipboard.writeText(value);
       setCopied(true);
