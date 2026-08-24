@@ -39,7 +39,8 @@ type EndpointPrefix =
   | "permissions"
   | "account-approvals"
   | "departments"
-  | "designations";
+  | "designations"
+  | "vault";
 
 export type ApiEndpoint = `/${EndpointPrefix}` | `/${EndpointPrefix}/${string}`;
 

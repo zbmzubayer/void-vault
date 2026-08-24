@@ -158,9 +158,7 @@ export type CreateVaultItemRequestDto = {
 export type VaultItemResponseDto = {
   id: string;
   userId: string;
-  folderId: {
-    [key: string]: unknown;
-  } | null;
+  folderId: string | null;
   /**
    * Type of vault item
    */
@@ -206,9 +204,7 @@ export type FolderResponseDto = {
 export type VaultItemWithFolderResponseDto = {
   id: string;
   userId: string;
-  folderId: {
-    [key: string]: unknown;
-  } | null;
+  folderId: string | null;
   /**
    * Type of vault item
    */
@@ -274,15 +270,17 @@ export type UpdateVaultItemRequestDto = {
    * Optional folder association
    */
   folderId?: string;
+  /**
+   * Move the item in or out of trash
+   */
+  isTrash?: boolean;
 };
 
 export type AssignVaultItemFolderRequestDto = {
   /**
    * Folder identifier to assign, or omit/null to unassign
    */
-  folderId?: {
-    [key: string]: unknown;
-  } | null;
+  folderId?: string | null;
 };
 
 export type PurgeVaultItemResponseDto = {
