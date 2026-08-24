@@ -7,6 +7,8 @@ import {
   ApiTags,
 } from "@nestjs/swagger";
 
+import { RequestClientInfo } from "../../../common/decorators/request-client-info.decorator.js";
+import type { IRequestClientInfo } from "../../../types/request-client-info.types.js";
 import { CurrentUser } from "../../auth/decorators/current-user.decorator.js";
 import { CreateFolderRequestDto } from "../dto/request/create-folder-request.dto.js";
 import { UpdateFolderRequestDto } from "../dto/request/update-folder-request.dto.js";
@@ -24,9 +26,10 @@ export class FolderController {
   @ApiCreatedResponse({ type: FolderResponseDto })
   createFolder(
     @CurrentUser("id") userId: string,
-    @Body() createFolderDto: CreateFolderRequestDto
+    @Body() createFolderDto: CreateFolderRequestDto,
+    @RequestClientInfo() clientInfo: IRequestClientInfo
   ): Promise<FolderResponseDto> {
-    return this.folderService.createFolder(userId, createFolderDto);
+    return this.folderService.createFolder(userId, createFolderDto, clientInfo);
   }
 
   @Get()
@@ -42,9 +45,10 @@ export class FolderController {
   updateFolder(
     @CurrentUser("id") userId: string,
     @Param("id", ParseUUIDPipe) id: string,
-    @Body() updateFolderDto: UpdateFolderRequestDto
+    @Body() updateFolderDto: UpdateFolderRequestDto,
+    @RequestClientInfo() clientInfo: IRequestClientInfo
   ): Promise<FolderResponseDto> {
-    return this.folderService.updateFolder(userId, id, updateFolderDto);
+    return this.folderService.updateFolder(userId, id, updateFolderDto, clientInfo);
   }
 
   @Delete(":id")
@@ -52,8 +56,9 @@ export class FolderController {
   @ApiOkResponse({ type: FolderResponseDto })
   deleteFolder(
     @CurrentUser("id") userId: string,
-    @Param("id", ParseUUIDPipe) id: string
+    @Param("id", ParseUUIDPipe) id: string,
+    @RequestClientInfo() clientInfo: IRequestClientInfo
   ): Promise<FolderResponseDto> {
-    return this.folderService.deleteFolder(userId, id);
+    return this.folderService.deleteFolder(userId, id, clientInfo);
   }
 }

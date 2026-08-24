@@ -8,6 +8,8 @@ import {
   ApiTags,
 } from "@nestjs/swagger";
 
+import { RequestClientInfo } from "../../../common/decorators/request-client-info.decorator.js";
+import type { IRequestClientInfo } from "../../../types/request-client-info.types.js";
 import { CurrentUser } from "../../auth/decorators/current-user.decorator.js";
 import { AssignVaultItemFolderRequestDto } from "../dto/request/assign-vault-item-folder-request.dto.js";
 import { CreateVaultItemRequestDto } from "../dto/request/create-vault-item-request.dto.js";
@@ -30,9 +32,10 @@ export class VaultItemController {
   @ApiCreatedResponse({ type: VaultItemResponseDto })
   async create(
     @CurrentUser("id") userId: string,
-    @Body() createVaultItemDto: CreateVaultItemRequestDto
+    @Body() createVaultItemDto: CreateVaultItemRequestDto,
+    @RequestClientInfo() clientInfo: IRequestClientInfo
   ): Promise<VaultItemResponseDto> {
-    return this.vaultItemService.create(userId, createVaultItemDto);
+    return this.vaultItemService.create(userId, createVaultItemDto, clientInfo);
   }
 
   @Get()
@@ -57,9 +60,10 @@ export class VaultItemController {
   async update(
     @CurrentUser("id") userId: string,
     @Param("id", ParseUUIDPipe) id: string,
-    @Body() updateVaultItemDto: UpdateVaultItemRequestDto
+    @Body() updateVaultItemDto: UpdateVaultItemRequestDto,
+    @RequestClientInfo() clientInfo: IRequestClientInfo
   ): Promise<VaultItemResponseDto> {
-    return this.vaultItemService.update(userId, id, updateVaultItemDto);
+    return this.vaultItemService.update(userId, id, updateVaultItemDto, clientInfo);
   }
 
   @Patch(":id/folder")
@@ -69,9 +73,10 @@ export class VaultItemController {
   async assignItemToFolder(
     @CurrentUser("id") userId: string,
     @Param("id", ParseUUIDPipe) itemId: string,
-    @Body() { folderId }: AssignVaultItemFolderRequestDto
+    @Body() { folderId }: AssignVaultItemFolderRequestDto,
+    @RequestClientInfo() clientInfo: IRequestClientInfo
   ): Promise<VaultItemResponseDto> {
-    return this.vaultItemService.assignToFolder(userId, itemId, folderId);
+    return this.vaultItemService.assignToFolder(userId, itemId, folderId, clientInfo);
   }
 
   @Delete(":id/soft")
@@ -79,9 +84,10 @@ export class VaultItemController {
   @ApiOkResponse({ type: VaultItemResponseDto })
   async softDelete(
     @CurrentUser("id") userId: string,
-    @Param("id", ParseUUIDPipe) id: string
+    @Param("id", ParseUUIDPipe) id: string,
+    @RequestClientInfo() clientInfo: IRequestClientInfo
   ): Promise<VaultItemResponseDto> {
-    return this.vaultItemService.softDelete(userId, id);
+    return this.vaultItemService.softDelete(userId, id, clientInfo);
   }
 
   @Delete(":id/purge")
@@ -89,8 +95,9 @@ export class VaultItemController {
   @ApiOkResponse({ type: PurgeVaultItemResponseDto })
   async permanentlyDelete(
     @CurrentUser("id") userId: string,
-    @Param("id", ParseUUIDPipe) id: string
+    @Param("id", ParseUUIDPipe) id: string,
+    @RequestClientInfo() clientInfo: IRequestClientInfo
   ): Promise<PurgeVaultItemResponseDto> {
-    return this.vaultItemService.permanentlyDelete(userId, id);
+    return this.vaultItemService.permanentlyDelete(userId, id, clientInfo);
   }
 }
