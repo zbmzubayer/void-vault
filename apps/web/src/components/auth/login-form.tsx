@@ -34,7 +34,7 @@ export function LoginForm() {
     mutationFn: loginService,
     onSuccess: (data) => {
       console.log("Login successful", data);
-      router.replace("/dashboard");
+      router.replace("/vault");
     },
   });
 
