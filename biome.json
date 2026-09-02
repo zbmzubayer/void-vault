@@ -88,18 +88,18 @@
                 ":PACKAGE:",
                 ":PACKAGE_WITH_PROTOCOL:",
                 "!:STYLE:",
-                "!@*/**",
-                "!../**",
-                "!./**"
+                "!@*/**"
               ],
               ":BLANK_LINE:",
               [":PACKAGE:", "!@void-vault/**"],
               ":BLANK_LINE:",
               "@void-vault/**",
               ":BLANK_LINE:",
-              ["@/**", "@/*/**", "!@/components/**", "!@/styles/**"],
+              [":ALIAS:", "!@/components/**", "!@/styles/**"],
               ":BLANK_LINE:",
               "@/components/**",
+              ":BLANK_LINE:",
+              ":PATH:",
               "@/styles/**",
               ":STYLE:",
               {
