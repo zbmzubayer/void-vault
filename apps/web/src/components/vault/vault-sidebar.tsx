@@ -17,7 +17,9 @@ import type { VaultView } from "@/types/vault.types";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
+
 import { FolderDialog } from "./folder-dialog";
+import { UserMenu } from "./user-menu";
 
 interface NavItem {
   label: string;
@@ -95,7 +97,7 @@ export function VaultSidebar() {
   const { data: folders, isLoading } = useFolders();
 
   return (
-    <aside className="flex w-60 flex-col border-r bg-card">
+    <aside className="flex w-72 flex-col border-r bg-sidebar">
       <div className="flex items-center gap-2 border-b px-4 py-3">
         <div className="flex size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
           <IconTriangleSquareCircle className="size-5" />
@@ -136,6 +138,10 @@ export function VaultSidebar() {
           )}
         </nav>
       </ScrollArea>
+
+      <div className="border-t p-2">
+        <UserMenu />
+      </div>
     </aside>
   );
 }

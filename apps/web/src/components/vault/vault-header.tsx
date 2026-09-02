@@ -5,7 +5,6 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { IconSearch } from "@tabler/icons-react";
 
 import { Input } from "@/components/ui/input";
-import { UserMenu } from "./user-menu";
 
 export function VaultHeader() {
   const searchParams = useSearchParams();
@@ -33,10 +32,6 @@ export function VaultHeader() {
           onChange={(event) => handleSearchChange(event.target.value)}
           className="pl-8"
         />
-      </div>
-
-      <div className="flex items-center gap-2">
-        <UserMenu />
       </div>
     </header>
   );
