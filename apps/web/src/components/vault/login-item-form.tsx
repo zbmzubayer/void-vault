@@ -3,11 +3,14 @@
 import { Controller, useForm } from "react-hook-form";
 
 import { zodResolver } from "@hookform/resolvers/zod";
+import { IconDice } from "@tabler/icons-react";
 
+import { cn } from "@/lib/cn";
 import type { LoginPayload } from "@/types/vault.types";
 import { type LoginItemDto, loginItemSchema } from "@/validations/vault.dto";
 
-import { Button } from "@/components/ui/button";
+import { GeneratorDialog } from "@/components/generator/generator-dialog";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { PasswordInput } from "@/components/ui/password-input";
@@ -70,7 +73,18 @@ export function LoginItemForm({
           <Field name="password" invalid={invalid}>
             <FieldLabel>Password</FieldLabel>
             {error && <FieldError>{error.message}</FieldError>}
-            <PasswordInput {...field} placeholder="••••••••" />
+            <div className="relative">
+              <PasswordInput {...field} placeholder="••••••••" className="pe-16" />
+              <GeneratorDialog
+                triggerClassName={cn(
+                  buttonVariants({ variant: "ghost", size: "icon-xs" }),
+                  "absolute top-1/2 right-9 -translate-y-1/2"
+                )}
+                onUse={(value) => form.setValue("password", value, { shouldDirty: true })}
+              >
+                <IconDice />
+              </GeneratorDialog>
+            </div>
           </Field>
         )}
       />

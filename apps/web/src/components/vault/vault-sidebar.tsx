@@ -3,6 +3,7 @@
 import { useRouter, useSearchParams } from "next/navigation";
 
 import {
+  IconDice,
   IconFolder,
   IconHeart,
   IconPlus,
@@ -14,6 +15,7 @@ import { useFolders } from "@/hooks/use-vault";
 import { cn } from "@/lib/cn";
 import type { VaultView } from "@/types/vault.types";
 
+import { GeneratorDialog } from "@/components/generator/generator-dialog";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -139,7 +141,11 @@ export function VaultSidebar() {
         </nav>
       </ScrollArea>
 
-      <div className="border-t p-2">
+      <div className="flex flex-col gap-1 border-t p-2">
+        <GeneratorDialog triggerClassName="flex w-full items-center gap-2 rounded-lg px-3 py-2 font-medium text-sm text-muted-foreground transition-colors hover:bg-accent/50 hover:text-foreground">
+          <IconDice className="size-4" />
+          Password generator
+        </GeneratorDialog>
         <UserMenu />
       </div>
     </aside>
