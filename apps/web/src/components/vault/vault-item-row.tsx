@@ -7,6 +7,7 @@ import type { DecryptedVaultItem } from "@/types/vault.types";
 
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Menu, MenuItem, MenuPopup, MenuTrigger } from "@/components/ui/menu";
+
 import { CopyButton } from "./copy-button";
 
 interface VaultItemRowProps {
