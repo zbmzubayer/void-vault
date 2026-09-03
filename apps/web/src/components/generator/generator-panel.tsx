@@ -6,12 +6,16 @@ import { IconEye, IconEyeOff, IconHelpCircle, IconRefresh } from "@tabler/icons-
 
 import { cn } from "@/lib/cn";
 import {
+  DEFAULT_GENERATOR_SETTINGS,
+  type GeneratorSettings,
   generatePassphrase,
   generatePassword,
+  loadGeneratorSettings,
   type PasswordOptions,
   passphraseEntropyBits,
   passwordEntropyBits,
   type SymbolSet,
+  saveGeneratorSettings,
 } from "@/lib/generator";
 import { useVaultKey } from "@/providers/vault-key-provider";
 
@@ -52,27 +56,28 @@ interface GeneratorPanelProps {
 }
 
 export function GeneratorPanel({ onUse }: GeneratorPanelProps) {
-  const [mode, setMode] = useState<GeneratorMode>("password");
+  const defaults = DEFAULT_GENERATOR_SETTINGS;
+  const [mode, setMode] = useState<GeneratorMode>(defaults.mode);
 
   // Password mode. `length` tracks the slider live; `committedLength` drives
   // generation so dragging doesn't regenerate on every tick.
-  const [length, setLength] = useState(20);
-  const [committedLength, setCommittedLength] = useState(20);
+  const [length, setLength] = useState(defaults.length);
+  const [committedLength, setCommittedLength] = useState(defaults.length);
   const [classes, setClasses] = useState<CharacterClasses>({
-    lowercase: true,
-    uppercase: true,
-    digits: true,
-    symbols: true,
+    lowercase: defaults.lowercase,
+    uppercase: defaults.uppercase,
+    digits: defaults.digits,
+    symbols: defaults.symbols,
   });
-  const [excludeAmbiguous, setExcludeAmbiguous] = useState(false);
-  const [symbolSet, setSymbolSet] = useState<SymbolSet>("safe");
+  const [excludeAmbiguous, setExcludeAmbiguous] = useState(defaults.excludeAmbiguous);
+  const [symbolSet, setSymbolSet] = useState<SymbolSet>(defaults.symbolSet);
 
   // Passphrase mode. Same live/committed split for the word-count slider.
-  const [wordCount, setWordCount] = useState(6);
-  const [committedWordCount, setCommittedWordCount] = useState(6);
-  const [separator, setSeparator] = useState("-");
-  const [capitalize, setCapitalize] = useState(false);
-  const [includeNumber, setIncludeNumber] = useState(false);
+  const [wordCount, setWordCount] = useState(defaults.wordCount);
+  const [committedWordCount, setCommittedWordCount] = useState(defaults.wordCount);
+  const [separator, setSeparator] = useState<GeneratorSettings["separator"]>(defaults.separator);
+  const [capitalize, setCapitalize] = useState(defaults.capitalize);
+  const [includeNumber, setIncludeNumber] = useState(defaults.includeNumber);
 
   const [result, setResult] = useState("");
   const [revealed, setRevealed] = useState(true);
@@ -110,6 +115,64 @@ export function GeneratorPanel({ onUse }: GeneratorPanelProps) {
   useEffect(() => {
     generate();
   }, [generate]);
+
+  // Settings persist per-client (localStorage) — hydrate after mount so we
+  // never read browser storage during render. Generated values are never
+  // persisted; only this configuration is.
+  const [settingsHydrated, setSettingsHydrated] = useState(false);
+  useEffect(() => {
+    const saved = loadGeneratorSettings();
+    if (saved) {
+      setMode(saved.mode);
+      setLength(saved.length);
+      setCommittedLength(saved.length);
+      setClasses({
+        lowercase: saved.lowercase,
+        uppercase: saved.uppercase,
+        digits: saved.digits,
+        symbols: saved.symbols,
+      });
+      setSymbolSet(saved.symbolSet);
+      setExcludeAmbiguous(saved.excludeAmbiguous);
+      setWordCount(saved.wordCount);
+      setCommittedWordCount(saved.wordCount);
+      setSeparator(saved.separator);
+      setCapitalize(saved.capitalize);
+      setIncludeNumber(saved.includeNumber);
+    }
+    setSettingsHydrated(true);
+  }, []);
+
+  useEffect(() => {
+    if (!settingsHydrated) {
+      return;
+    }
+    saveGeneratorSettings({
+      mode,
+      length: committedLength,
+      lowercase: classes.lowercase,
+      uppercase: classes.uppercase,
+      digits: classes.digits,
+      symbols: classes.symbols,
+      symbolSet,
+      excludeAmbiguous,
+      wordCount: committedWordCount,
+      separator,
+      capitalize,
+      includeNumber,
+    });
+  }, [
+    settingsHydrated,
+    mode,
+    committedLength,
+    classes,
+    symbolSet,
+    excludeAmbiguous,
+    committedWordCount,
+    separator,
+    capitalize,
+    includeNumber,
+  ]);
 
   // Session history is in-memory only — clear it the moment the vault locks.
   const { isUnlocked } = useVaultKey();
@@ -274,7 +337,7 @@ export function GeneratorPanel({ onUse }: GeneratorPanelProps) {
             <Select
               items={SEPARATOR_OPTIONS}
               value={separator}
-              onValueChange={(value) => setSeparator(value as string)}
+              onValueChange={(value) => setSeparator(value as GeneratorSettings["separator"])}
             >
               <SelectTrigger className="w-40" aria-label="Word separator">
                 <SelectValue />

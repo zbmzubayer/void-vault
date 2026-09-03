@@ -17,3 +17,9 @@ export {
   type SymbolSet,
 } from "./password";
 export { randomChoice, randomInt, shuffle } from "./random";
+export {
+  DEFAULT_GENERATOR_SETTINGS,
+  type GeneratorSettings,
+  loadGeneratorSettings,
+  saveGeneratorSettings,
+} from "./settings-storage";
