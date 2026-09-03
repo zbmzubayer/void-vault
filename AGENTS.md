@@ -168,9 +168,11 @@ apps/web/src/
 ├── components/
 │   ├── ui/                    # Design-system primitives (button, input, field, alert, …)
 │   ├── auth/                  # Login/register forms (react-hook-form + zod)
+│   ├── generator/             # Password/passphrase generator (dialog + panel; client-side, WebCrypto)
 │   └── landing/               # Marketing page sections
 ├── lib/
 │   ├── crypto/                # Zero-knowledge client crypto (PBKDF2, HKDF, AES-GCM via WebCrypto)
+│   ├── generator/             # Generator logic: CSPRNG helpers, password/passphrase, entropy, EFF wordlist
 │   ├── api-client.ts          # fetch wrapper with 401 → refresh → retry
 │   └── vault-key-store.ts     # In-memory custody of the unwrapped vault key
 ├── providers/                 # TanStack Query + vault-key React providers
@@ -244,6 +246,8 @@ See `apps/api/.env.example` for a complete template.
 - **Trailing commas:** ES5 style.
 - **Imports:** Biome's `organizeImports` is enabled with custom groups. Run `pnpm format` to apply the import order automatically.
 - **Tailwind classes:** Biome's `useSortedClasses` rule enforces sorted `className`/`classList` values. It recognizes `clsx`, `cva`, `tw`, `twMerge`, `cn`, `twJoin`, and `tv`.
+- **Conditional/merged classes:** Always use the `cn()` helper from `apps/web/src/lib/cn.ts` (`twMerge(clsx(...))`) for conditional classes and for merging an optional `className` prop with a component's base classes — never template literals like `` `${className ?? ""}` ``.
+- **Handler props last:** In JSX, place handler props (`onClick`, `onChange`, `onValueChange`, etc.) after all other props.
 
 ### Important API conventions
 
