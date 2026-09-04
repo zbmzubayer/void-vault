@@ -1,9 +1,11 @@
 "use client";
 
+import { memo } from "react";
+
 import { IconHeart, IconHeartFilled, IconKey, IconMenu, IconNote } from "@tabler/icons-react";
 
 import { cn } from "@/lib/cn";
-import type { DecryptedVaultItem } from "@/types/vault.types";
+import type { DecryptedVaultItem, LoginPayload } from "@/types/vault.types";
 
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Menu, MenuItem, MenuPopup, MenuTrigger } from "@/components/ui/menu";
@@ -12,9 +14,9 @@ import { CopyButton } from "./copy-button";
 
 interface VaultItemRowProps {
   item: DecryptedVaultItem;
-  onSelect: (item: DecryptedVaultItem) => void;
+  selected: boolean;
+  onSelect: (id: string) => void;
   onToggleFavorite: (item: DecryptedVaultItem) => void;
-  onEdit: (item: DecryptedVaultItem) => void;
   onTrash: (item: DecryptedVaultItem) => void;
   onRestore?: (item: DecryptedVaultItem) => void;
   onPurge?: (item: DecryptedVaultItem) => void;
@@ -33,46 +35,58 @@ function ItemIcon({ type }: { type: DecryptedVaultItem["type"] }) {
 
 function ItemSubtitle({ item }: { item: DecryptedVaultItem }) {
   if (item.type === "LOGIN") {
-    const { username, url } = item.payload as { username: string; url?: string };
+    const { email, username, url } = item.payload as {
+      email?: string;
+      username?: string;
+      url?: string;
+    };
     return (
       <p className="truncate text-muted-foreground text-sm">
-        {username}
+        {username || email || ""}
         {url ? ` • ${url}` : ""}
       </p>
     );
   }
   if (item.type === "NOTE") {
-    const { text } = item.payload as { text: string };
-    return <p className="truncate text-muted-foreground text-sm">{text}</p>;
+    const { text } = item.payload as { text?: string };
+    return <p className="truncate text-muted-foreground text-sm">{text ?? ""}</p>;
   }
   return null;
 }
 
-export function VaultItemRow({
+export const VaultItemRow = memo(function VaultItemRow({
   item,
+  selected,
   onSelect,
   onToggleFavorite,
-  onEdit,
   onTrash,
   onRestore,
   onPurge,
 }: VaultItemRowProps) {
   const isLogin = item.type === "LOGIN";
-  const username = isLogin ? (item.payload as { username: string }).username : "";
+  const username = isLogin ? ((item.payload as LoginPayload).username ?? "") : "";
+  const email = isLogin ? ((item.payload as LoginPayload).email ?? "") : "";
+  const password = isLogin ? ((item.payload as LoginPayload).password ?? "") : "";
+  const identity = username || email;
 
   return (
     <div
       role="button"
       tabIndex={0}
-      onClick={() => onSelect(item)}
+      data-item-id={item.id}
+      aria-current={selected ? "true" : undefined}
+      onClick={() => onSelect(item.id)}
       onKeyDown={(event) => {
         if (event.key === "Enter" || event.key === " ") {
           event.preventDefault();
-          onSelect(item);
+          onSelect(item.id);
         }
       }}
       className={cn(
-        "group flex items-center gap-3 rounded-xl border bg-card p-3 transition-colors hover:border-primary/30 hover:bg-accent/30"
+        "group flex items-center gap-3 rounded-xl border p-3 transition-colors",
+        selected
+          ? "border-primary/50 bg-accent/40"
+          : "bg-card hover:border-primary/30 hover:bg-accent/30"
       )}
     >
       <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-muted">
@@ -88,15 +102,15 @@ export function VaultItemRow({
       </div>
 
       <div className="flex items-center gap-1 opacity-0 transition-opacity focus-within:opacity-100 group-hover:opacity-100">
-        {isLogin && username && (
-          <CopyButton value={username} label="Username copied" size="icon-sm" />
-        )}
-        {isLogin && (
+        {isLogin && identity && (
           <CopyButton
-            value={(item.payload as { password: string }).password}
-            label="Password copied"
+            value={identity}
+            label={username ? "Username copied" : "Email copied"}
             size="icon-sm"
           />
+        )}
+        {isLogin && password && (
+          <CopyButton value={password} label="Password copied" size="icon-sm" />
         )}
 
         <Button
@@ -125,14 +139,6 @@ export function VaultItemRow({
             <IconMenu className="size-4" />
           </MenuTrigger>
           <MenuPopup positionerProps={{ align: "end" }}>
-            <MenuItem
-              onClick={(event) => {
-                event.stopPropagation();
-                onEdit(item);
-              }}
-            >
-              Edit
-            </MenuItem>
             {onRestore && (
               <MenuItem
                 onClick={(event) => {
@@ -169,4 +175,4 @@ export function VaultItemRow({
       </div>
     </div>
   );
-}
+});

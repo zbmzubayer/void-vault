@@ -45,6 +45,9 @@ function ViewLink({ item }: { item: NavItem }) {
     const params = new URLSearchParams(searchParams);
     params.set("view", item.view);
     params.delete("folder");
+    params.delete("item");
+    params.delete("mode");
+    params.delete("new");
     router.replace(`/vault?${params.toString()}`, { scroll: false });
   }
 
@@ -75,6 +78,9 @@ function FolderLink({ folder }: { folder: { id: string; name: string } }) {
     const params = new URLSearchParams(searchParams);
     params.set("folder", folder.id);
     params.delete("view");
+    params.delete("item");
+    params.delete("mode");
+    params.delete("new");
     router.replace(`/vault?${params.toString()}`, { scroll: false });
   }
 

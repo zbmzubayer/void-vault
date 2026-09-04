@@ -11,6 +11,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
+import { Tooltip, TooltipPopup, TooltipTrigger } from "@/components/ui/tooltip";
 
 import { GeneratorPanel } from "./generator-panel";
 
@@ -27,7 +28,12 @@ export function GeneratorDialog({ children, triggerClassName, onUse }: Generator
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger className={triggerClassName}>{children}</DialogTrigger>
+      <Tooltip>
+        <TooltipTrigger>
+          <DialogTrigger className={triggerClassName}>{children}</DialogTrigger>
+        </TooltipTrigger>
+        <TooltipPopup>Generate password</TooltipPopup>
+      </Tooltip>
       <DialogPopup className="max-w-xl">
         <DialogHeader>
           <DialogTitle>Password generator</DialogTitle>
