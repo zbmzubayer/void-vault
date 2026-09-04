@@ -1,0 +1,15 @@
+/* Vault item type badge colors. */
+
+:root {
+  --vault-item-login: oklch(0.623 0.214 259.815);
+  --vault-item-card: oklch(0.696 0.17 162.48);
+  --vault-item-identity: oklch(0.606 0.25 292.717);
+  --vault-item-note: oklch(0.769 0.188 70.08);
+}
+
+.dark {
+  --vault-item-login: oklch(0.707 0.165 254.624);
+  --vault-item-card: oklch(0.765 0.177 163.223);
+  --vault-item-identity: oklch(0.702 0.183 293.541);
+  --vault-item-note: oklch(0.828 0.189 84.429);
+}

@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "../styles/vault-item-colors.css";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -62,6 +63,12 @@
   /* Danger */
   --color-danger: var(--danger);
   --color-danger-foreground: var(--danger-foreground);
+
+  /* Vault item types (defined in styles/vault-item-colors.css) */
+  --color-vault-login: var(--vault-item-login);
+  --color-vault-card: var(--vault-item-card);
+  --color-vault-identity: var(--vault-item-identity);
+  --color-vault-note: var(--vault-item-note);
 }
 
 :root {
