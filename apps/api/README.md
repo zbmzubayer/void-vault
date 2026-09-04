@@ -1,98 +1,132 @@
-<p align="center">
-  <a href="http://nestjs.com/" target="blank"><img src="https://nestjs.com/img/logo-small.svg" width="120" alt="Nest Logo" /></a>
-</p>
+# Void Vault API
 
-[circleci-image]: https://img.shields.io/circleci/build/github/nestjs/nest/master?token=abc123def456
-[circleci-url]: https://circleci.com/gh/nestjs/nest
+Backend for [Void Vault](../..) — a zero-knowledge password manager. The API stores only
+ciphertext: vault item titles, payloads, and folder names are encrypted on the client (WebCrypto,
+AES-GCM) before they reach the server. The server never sees master passwords, vault keys, or
+plaintext item data.
 
-  <p align="center">A progressive <a href="http://nodejs.org" target="_blank">Node.js</a> framework for building efficient and scalable server-side applications.</p>
-    <p align="center">
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/v/@nestjs/core.svg" alt="NPM Version" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/l/@nestjs/core.svg" alt="Package License" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/dm/@nestjs/common.svg" alt="NPM Downloads" /></a>
-<a href="https://circleci.com/gh/nestjs/nest" target="_blank"><img src="https://img.shields.io/circleci/build/github/nestjs/nest/master" alt="CircleCI" /></a>
-<a href="https://discord.gg/G7Qnnhy" target="_blank"><img src="https://img.shields.io/badge/discord-online-brightgreen.svg" alt="Discord"/></a>
-<a href="https://opencollective.com/nest#backer" target="_blank"><img src="https://opencollective.com/nest/backers/badge.svg" alt="Backers on Open Collective" /></a>
-<a href="https://opencollective.com/nest#sponsor" target="_blank"><img src="https://opencollective.com/nest/sponsors/badge.svg" alt="Sponsors on Open Collective" /></a>
-  <a href="https://paypal.me/kamilmysliwiec" target="_blank"><img src="https://img.shields.io/badge/Donate-PayPal-ff3f59.svg" alt="Donate us"/></a>
-    <a href="https://opencollective.com/nest#sponsor"  target="_blank"><img src="https://img.shields.io/badge/Support%20us-Open%20Collective-41B883.svg" alt="Support us"></a>
-  <a href="https://twitter.com/nestframework" target="_blank"><img src="https://img.shields.io/twitter/follow/nestframework.svg?style=social&label=Follow" alt="Follow us on Twitter"></a>
-</p>
-  <!--[![Backers on Open Collective](https://opencollective.com/nest/backers/badge.svg)](https://opencollective.com/nest#backer)
-  [![Sponsors on Open Collective](https://opencollective.com/nest/sponsors/badge.svg)](https://opencollective.com/nest#sponsor)-->
+Built with NestJS 11, Prisma 7 (PostgreSQL adapter), and `jose` (JWE tokens).
 
-## Description
+## Getting started
 
-[Nest](https://github.com/nestjs/nest) framework TypeScript starter repository.
+Prerequisites: Node.js ≥ 24, pnpm ≥ 11.5.1, a PostgreSQL database.
 
-## Project setup
+```sh
+# From the repo root
+pnpm install
 
-```bash
-$ pnpm install
+# Configure environment
+cp apps/api/.env.example apps/api/.env
+# Edit apps/api/.env — set DATABASE_URL and the AUTH_* secrets.
+
+# Generate the Prisma client and run migrations
+pnpm api db:generate
+pnpm api db:migrate
+
+# Start the API in watch mode (also available via `pnpm dev` from the root,
+# which starts the API and the web app together)
+pnpm api dev
 ```
 
-## Compile and run the project
+- API: `http://localhost:5000`
+- Swagger docs: `http://localhost:5000/docs`
 
-```bash
-# development
-$ pnpm run start
+## Scripts
 
-# watch mode
-$ pnpm run start:dev
+| Command                | Description                                   |
+| ---------------------- | --------------------------------------------- |
+| `pnpm api dev`         | NestJS watch mode                             |
+| `pnpm api build`       | Build to `dist/` (`nest build`)               |
+| `pnpm api start`       | Run the compiled app (`node dist/main`)       |
+| `pnpm api lint`        | Biome check                                   |
+| `pnpm api format`      | Biome format                                  |
+| `pnpm api test`        | Unit tests (Jest, CJS ts-jest)                |
+| `pnpm api test:e2e`    | End-to-end tests (Jest native ESM, Supertest) |
+| `pnpm api test:cov`    | Unit tests with coverage                      |
+| `pnpm api db:generate` | Generate the Prisma client                    |
+| `pnpm api db:migrate`  | Run migrations in dev mode                    |
+| `pnpm api db:push`     | Push schema changes without migrations        |
+| `pnpm api db:studio`   | Open Prisma Studio                            |
 
-# production mode
-$ pnpm run start:prod
-```
+## API overview
 
-## Run tests
+All routes are prefixed with `/api/v1`. Authentication uses `httpOnly` cookie transport
+(access + refresh JWE tokens); the global `AuthGuard` verifies the token and checks session
+revocation in the database on every request.
 
-```bash
-# unit tests
-$ pnpm run test
+### Auth (`/api/v1/auth`)
 
-# e2e tests
-$ pnpm run test:e2e
+| Method | Route                   | Purpose                                                                      |
+| ------ | ----------------------- | ---------------------------------------------------------------------------- |
+| POST   | `/auth/register`        | Create an account (stores Argon2id hash of the client-derived auth verifier) |
+| POST   | `/auth/login`           | Verify the auth verifier, open a session, set cookies                        |
+| POST   | `/auth/refresh`         | Rotate the refresh token, issue a new access token                           |
+| POST   | `/auth/logout`          | Revoke the current session                                                   |
+| POST   | `/auth/kdf-params`      | Per-user KDF parameters (fake salt for unknown emails)                       |
+| GET    | `/auth/keys`            | Wrapped vault key material for the local unlock flow                         |
+| POST   | `/auth/change-password` | Re-wrap the vault key with a new KEK; revokes all sessions                   |
+| GET    | `/auth/me`              | Current user profile                                                         |
 
-# test coverage
-$ pnpm run test:cov
+### Vault (`/api/v1/vault`)
+
+The server stores only ciphertext and metadata. Item payloads are opaque
+`encryptedData` + `iv` + `authTag` blobs produced by the client.
+
+| Method | Route                     | Purpose                                            |
+| ------ | ------------------------- | -------------------------------------------------- |
+| POST   | `/vault/items`            | Create an item (encrypted title + payload)         |
+| GET    | `/vault/items`            | List active items                                  |
+| GET    | `/vault/items/trash`      | List trashed items                                 |
+| PATCH  | `/vault/items/:id`        | Update an item (including `isTrash`, `isFavorite`) |
+| PATCH  | `/vault/items/:id/folder` | Assign an item to a folder                         |
+| DELETE | `/vault/items/:id/soft`   | Move an item to trash                              |
+| DELETE | `/vault/items/:id/purge`  | Permanently delete an item                         |
+| POST   | `/vault/folders`          | Create a folder (encrypted name)                   |
+| GET    | `/vault/folders`          | List folders                                       |
+| PATCH  | `/vault/folders/:id`      | Update a folder                                    |
+| DELETE | `/vault/folders/:id`      | Delete a folder                                    |
+
+## Environment variables
+
+Validated by `src/config/env.validation.ts` (zod) at boot — the process fails fast on
+invalid configuration.
+
+| Variable                    | Purpose                                                |
+| --------------------------- | ------------------------------------------------------ |
+| `NODE_ENV`                  | `development` \| `test` \| `production`                |
+| `PORT`                      | API port (default `5000`)                              |
+| `APP_NAME`                  | Application name                                       |
+| `CORS_ORIGIN`               | Comma-separated allowed frontend origins               |
+| `DATABASE_URL`              | PostgreSQL connection string                           |
+| `THROTTLER_TTL`             | Rate-limit window in ms (default `60000`)              |
+| `THROTTLER_LIMIT`           | Max requests per window (default `100`)                |
+| `AUTH_ACCESS_TOKEN_SECRET`  | Secret for access-token JWE (min 32 chars)             |
+| `AUTH_REFRESH_TOKEN_SECRET` | Secret for refresh-token JWE (min 32 chars)            |
+| `AUTH_KDF_PARAMS_PEPPER`    | Pepper for deterministic fake KDF salts (min 32 chars) |
+| `AUTH_ACCESS_TOKEN_TTL`     | Access-token lifetime, e.g. `15m`                      |
+| `AUTH_REFRESH_TOKEN_TTL`    | Refresh-token lifetime, e.g. `7d`                      |
+| `AUTH_ACCESS_COOKIE_NAME`   | Access cookie name (default `access`)                  |
+| `AUTH_REFRESH_COOKIE_NAME`  | Refresh cookie name (default `refresh`)                |
+| `AUTH_TOKEN_ISSUER`         | JWT issuer                                             |
+| `AUTH_TOKEN_AUDIENCE`       | Comma-separated JWT audiences                          |
+
+## Testing
+
+Unit tests (`src/**/*.spec.ts`) run through ts-jest in CJS mode; ESM-only dependencies
+(the generated Prisma client, `jose`) are mocked. E2E tests (`test/app.e2e-spec.ts`) run in
+Jest's native ESM mode (`NODE_OPTIONS=--experimental-vm-modules`).
+
+```sh
+pnpm api test       # unit
+pnpm api test:e2e   # end-to-end (needs a database)
 ```
 
 ## Deployment
 
-When you're ready to deploy your NestJS application to production, there are some key steps you can take to ensure it runs as efficiently as possible. Check out the [deployment documentation](https://docs.nestjs.com/deployment) for more information.
-
-If you are looking for a cloud-based platform to deploy your NestJS application, check out [Mau](https://mau.nestjs.com), our official platform for deploying NestJS applications on AWS. Mau makes deployment straightforward and fast, requiring just a few simple steps:
-
-```bash
-$ pnpm install -g @nestjs/mau
-$ mau deploy
+```sh
+pnpm api build
+NODE_ENV=production node dist/main
 ```
 
-With Mau, you can deploy your application in just a few clicks, allowing you to focus on building features rather than managing infrastructure.
-
-## Resources
-
-Check out a few resources that may come in handy when working with NestJS:
-
-- Visit the [NestJS Documentation](https://docs.nestjs.com) to learn more about the framework.
-- For questions and support, please visit our [Discord channel](https://discord.gg/G7Qnnhy).
-- To dive deeper and get more hands-on experience, check out our official video [courses](https://courses.nestjs.com/).
-- Deploy your application to AWS with the help of [NestJS Mau](https://mau.nestjs.com) in just a few clicks.
-- Visualize your application graph and interact with the NestJS application in real-time using [NestJS Devtools](https://devtools.nestjs.com).
-- Need help with your project (part-time to full-time)? Check out our official [enterprise support](https://enterprise.nestjs.com).
-- To stay in the loop and get updates, follow us on [X](https://x.com/nestframework) and [LinkedIn](https://linkedin.com/company/nestjs).
-- Looking for a job, or have a job to offer? Check out our official [Jobs board](https://jobs.nestjs.com).
-
-## Support
-
-Nest is an MIT-licensed open source project. It can grow thanks to the sponsors and support by the amazing backers. If you'd like to join them, please [read more here](https://docs.nestjs.com/support).
-
-## Stay in touch
-
-- Author - [Kamil Myśliwiec](https://twitter.com/kammysliwiec)
-- Website - [https://nestjs.com](https://nestjs.com/)
-- Twitter - [@nestframework](https://twitter.com/nestframework)
-
-## License
-
-Nest is [MIT licensed](https://github.com/nestjs/nest/blob/master/LICENSE).
+Set strong `AUTH_*_TOKEN_SECRET` and `AUTH_KDF_PARAMS_PEPPER` values, configure `CORS_ORIGIN`
+explicitly, and terminate TLS in front of the app so secure cookies are enforced.
