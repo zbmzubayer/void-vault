@@ -6,10 +6,12 @@ import { useQueryClient } from "@tanstack/react-query";
 
 import { clearVaultKey, getVaultKey, subscribeVaultKey } from "@/lib/vault-key-store";
 
+import { clearGeneratorHistory } from "@/components/generator/generator-history-store";
+
 interface VaultKeyContextValue {
   /** Whether the vault key is currently unlocked in memory. */
   isUnlocked: boolean;
-  /** Drops the vault key from memory (logout / manual lock). */
+  /** Drops the vault key, decrypted vault data, and generator history (logout / lock). */
   lockVault: () => void;
 }
 
@@ -29,6 +31,7 @@ export function VaultKeyProvider({ children }: { children: React.ReactNode }) {
   const lockVault = useCallback(() => {
     clearVaultKey();
     queryClient.removeQueries({ queryKey: ["vault"] });
+    clearGeneratorHistory();
   }, [queryClient]);
 
   useEffect(() => {
