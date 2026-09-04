@@ -18,8 +18,10 @@ export {
   KDF_ALGORITHM,
 } from "./kdf";
 export type {
+  CardPayload,
   DecryptedFolder,
   DecryptedVaultItem,
+  IdentityPayload,
   LoginPayload,
   NotePayload,
   VaultItemInput,

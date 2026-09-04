@@ -2,11 +2,10 @@
 
 import { useRouter, useSearchParams } from "next/navigation";
 
-import { IconPlus, IconSearch, IconSortAscending } from "@tabler/icons-react";
+import { IconSearch, IconSortAscending } from "@tabler/icons-react";
 
-import type { VaultSort } from "@/types/vault.types";
+import type { VaultItemType, VaultSort } from "@/types/vault.types";
 
-import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
   Select,
@@ -16,6 +15,8 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 
+import { NewItemMenu } from "./new-item-menu";
+
 const sortOptions = [
   { value: "updatedDesc", label: "Recently updated" },
   { value: "titleAsc", label: "Title (A–Z)" },
@@ -24,7 +25,7 @@ const sortOptions = [
 interface VaultHeaderProps {
   title: string;
   count: number;
-  onCreateItem: (() => void) | null;
+  onCreateItem: ((type: VaultItemType) => void) | null;
 }
 
 export function VaultHeader({ title, count, onCreateItem }: VaultHeaderProps) {
@@ -95,10 +96,7 @@ export function VaultHeader({ title, count, onCreateItem }: VaultHeaderProps) {
           </SelectPopup>
         </Select>
 
-        <Button size="sm" disabled={!onCreateItem} onClick={onCreateItem ?? undefined}>
-          <IconPlus className="size-4" />
-          New item
-        </Button>
+        <NewItemMenu onSelect={onCreateItem ?? (() => {})} disabled={!onCreateItem} />
       </div>
     </header>
   );

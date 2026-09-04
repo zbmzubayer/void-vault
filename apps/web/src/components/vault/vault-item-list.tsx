@@ -2,7 +2,7 @@
 
 import { useCallback } from "react";
 
-import { IconPlus, IconSearch, IconTrash } from "@tabler/icons-react";
+import { IconSearch, IconTrash } from "@tabler/icons-react";
 
 import {
   usePurgeVaultItem,
@@ -10,13 +10,13 @@ import {
   useToggleFavorite,
   useTrashVaultItem,
 } from "@/hooks/use-vault";
-import type { DecryptedVaultItem, VaultView } from "@/types/vault.types";
+import type { DecryptedVaultItem, VaultItemType, VaultView } from "@/types/vault.types";
 
-import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Skeleton } from "@/components/ui/skeleton";
 
+import { NewItemMenu } from "./new-item-menu";
 import { VaultItemRow } from "./vault-item-row";
 
 interface VaultItemListProps {
@@ -26,7 +26,7 @@ interface VaultItemListProps {
   hasSearch: boolean;
   selectedId: string | null;
   onSelectItem: (id: string) => void;
-  onCreateItem: () => void;
+  onCreateItem: (type: VaultItemType) => void;
   onArrowKeyNav: () => void;
 }
 
@@ -78,14 +78,7 @@ export function VaultItemList({
                 ? "Try a different search term."
                 : "Add your first vault item to get started."
           }
-          action={
-            view !== "trash" ? (
-              <Button size="sm" onClick={onCreateItem}>
-                <IconPlus className="size-4" />
-                New item
-              </Button>
-            ) : undefined
-          }
+          action={view !== "trash" ? <NewItemMenu onSelect={onCreateItem} /> : undefined}
         />
       )}
 

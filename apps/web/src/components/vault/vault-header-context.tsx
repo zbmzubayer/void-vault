@@ -2,6 +2,8 @@
 
 import { createContext, useContext } from "react";
 
+import type { VaultItemType } from "@/types/vault.types";
+
 /**
  * Bridges vault workspace state up to the shell-level header. The header lives in
  * AppShell so it persists across page navigations; the workspace owns the data and
@@ -10,7 +12,7 @@ import { createContext, useContext } from "react";
 export interface VaultHeaderData {
   title: string;
   count: number;
-  onCreateItem: (() => void) | null;
+  onCreateItem: ((type: VaultItemType) => void) | null;
 }
 
 interface VaultHeaderContextValue {

@@ -2,16 +2,24 @@
 
 import { useEffect, useMemo, useState } from "react";
 
-import { IconArrowLeft, IconKey, IconNote, IconTriangleSquareCircle } from "@tabler/icons-react";
+import { IconArrowLeft, IconTriangleSquareCircle } from "@tabler/icons-react";
 
 import { useCreateVaultItem, useFolders, useUpdateVaultItem } from "@/hooks/use-vault";
 import type {
+  CardPayload,
   DecryptedVaultItem,
+  IdentityPayload,
   LoginPayload,
   NotePayload,
+  VaultItemPayload,
   VaultItemType,
 } from "@/types/vault.types";
-import type { LoginItemDto, NoteItemDto } from "@/validations/vault.dto";
+import type {
+  CardItemDto,
+  IdentityItemDto,
+  LoginItemDto,
+  NoteItemDto,
+} from "@/validations/vault.dto";
 
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -25,17 +33,27 @@ import {
 } from "@/components/ui/select";
 
 import {
+  CardItemForm,
+  cardFormValuesToPayload,
+  cardPayloadToFormValues,
+} from "./forms/card-item-form";
+import {
+  IdentityItemForm,
+  identityFormValuesToPayload,
+  identityPayloadToFormValues,
+} from "./forms/identity-item-form";
+import {
   LoginItemForm,
   loginFormValuesToPayload,
   loginPayloadToFormValues,
-} from "./login-item-form";
-import { NoteItemForm, noteFormValuesToPayload, notePayloadToFormValues } from "./note-item-form";
+} from "./forms/login-item-form";
+import {
+  NoteItemForm,
+  noteFormValuesToPayload,
+  notePayloadToFormValues,
+} from "./forms/note-item-form";
+import { itemTypeLabel } from "./new-item-menu";
 import { VaultItemDetail } from "./vault-item-detail";
-
-const typeOptions: { value: VaultItemType; label: string; icon: React.ReactNode }[] = [
-  { value: "LOGIN", label: "Login", icon: <IconKey className="size-4" /> },
-  { value: "NOTE", label: "Note", icon: <IconNote className="size-4" /> },
-];
 
 interface VaultItemPanelProps {
   item: DecryptedVaultItem | null;
@@ -78,6 +96,22 @@ export function VaultItemPanel({
     };
   }, [isCreating, item]);
 
+  const cardDefaults = useMemo<CardItemDto | undefined>(() => {
+    if (isCreating || item?.type !== "CARD") return undefined;
+    return {
+      ...cardPayloadToFormValues(item.payload as CardPayload),
+      title: item.title,
+    };
+  }, [isCreating, item]);
+
+  const identityDefaults = useMemo<IdentityItemDto | undefined>(() => {
+    if (isCreating || item?.type !== "IDENTITY") return undefined;
+    return {
+      ...identityPayloadToFormValues(item.payload as IdentityPayload),
+      title: item.title,
+    };
+  }, [isCreating, item]);
+
   const noteDefaults = useMemo<NoteItemDto | undefined>(() => {
     if (isCreating || item?.type !== "NOTE") return undefined;
     return {
@@ -85,11 +119,6 @@ export function VaultItemPanel({
       title: item.title,
     };
   }, [isCreating, item]);
-
-  function handleTypeChange(value: unknown) {
-    const type = value as VaultItemType;
-    onNavigate(() => onApplyParams((params) => params.set("new", type.toLowerCase())));
-  }
 
   function handleCancel() {
     onNavigate(() =>
@@ -122,16 +151,9 @@ export function VaultItemPanel({
     return () => window.removeEventListener("keydown", handleKeyDown);
   });
 
-  async function handleLoginSubmit(values: LoginItemDto) {
-    const payload = loginFormValuesToPayload(values);
-
+  async function submitItem(type: VaultItemType, title: string, payload: VaultItemPayload) {
     if (isCreating) {
-      const created = await createItem.mutateAsync({
-        type: "LOGIN",
-        title: values.title,
-        payload,
-        folderId,
-      });
+      const created = await createItem.mutateAsync({ type, title, payload, folderId });
       onItemCreated(created);
       onApplyParams((params) => {
         params.set("item", created.id);
@@ -146,7 +168,7 @@ export function VaultItemPanel({
       id: item.id,
       input: {
         type: item.type,
-        title: values.title,
+        title,
         payload,
         isFavorite: item.isFavorite,
         folderId,
@@ -157,42 +179,24 @@ export function VaultItemPanel({
     });
   }
 
-  async function handleNoteSubmit(values: NoteItemDto) {
-    const payload = noteFormValuesToPayload(values);
+  function handleLoginSubmit(values: LoginItemDto) {
+    return submitItem("LOGIN", values.title, loginFormValuesToPayload(values));
+  }
 
-    if (isCreating) {
-      const created = await createItem.mutateAsync({
-        type: "NOTE",
-        title: values.title,
-        payload,
-        folderId,
-      });
-      onItemCreated(created);
-      onApplyParams((params) => {
-        params.set("item", created.id);
-        params.delete("new");
-        params.delete("mode");
-      });
-      return;
-    }
+  function handleCardSubmit(values: CardItemDto) {
+    return submitItem("CARD", values.title, cardFormValuesToPayload(values));
+  }
 
-    if (!item) return;
-    await updateItem.mutateAsync({
-      id: item.id,
-      input: {
-        type: item.type,
-        title: values.title,
-        payload,
-        isFavorite: item.isFavorite,
-        folderId,
-      },
-    });
-    onApplyParams((params) => {
-      params.delete("mode");
-    });
+  function handleIdentitySubmit(values: IdentityItemDto) {
+    return submitItem("IDENTITY", values.title, identityFormValuesToPayload(values));
+  }
+
+  function handleNoteSubmit(values: NoteItemDto) {
+    return submitItem("NOTE", values.title, noteFormValuesToPayload(values));
   }
 
   const showForm = isCreating || (isEditing && Boolean(item));
+  const formTitle = itemType ? itemTypeLabel(itemType).toLowerCase() : "item";
 
   return (
     <div className="flex h-full min-h-0 flex-col">
@@ -211,42 +215,26 @@ export function VaultItemPanel({
       {showForm ? (
         <ScrollArea className="flex-1">
           <div className="flex flex-col gap-4 p-4 sm:p-6">
-            <h2 className="font-semibold text-lg">{isCreating ? "New item" : "Edit item"}</h2>
+            <h2 className="font-semibold text-lg">
+              {isCreating ? `New ${formTitle}` : `Edit ${formTitle}`}
+            </h2>
 
-            <div className="flex flex-col gap-4 sm:flex-row">
-              <Select value={itemType} onValueChange={handleTypeChange} disabled={!isCreating}>
-                <SelectTrigger className="w-full sm:w-40">
-                  <SelectValue placeholder="Type" />
-                </SelectTrigger>
-                <SelectPopup>
-                  {typeOptions.map((option) => (
-                    <SelectItem key={option.value} value={option.value}>
-                      <span className="flex items-center gap-2">
-                        {option.icon}
-                        {option.label}
-                      </span>
-                    </SelectItem>
-                  ))}
-                </SelectPopup>
-              </Select>
-
-              <Select
-                value={folderId ?? "none"}
-                onValueChange={(value) => setFolderId(value === "none" ? null : (value as string))}
-              >
-                <SelectTrigger className="w-full sm:flex-1">
-                  <SelectValue placeholder="No folder" />
-                </SelectTrigger>
-                <SelectPopup>
-                  <SelectItem value="none">No folder</SelectItem>
-                  {folders?.map((folder) => (
-                    <SelectItem key={folder.id} value={folder.id}>
-                      {folder.name}
-                    </SelectItem>
-                  ))}
-                </SelectPopup>
-              </Select>
-            </div>
+            <Select
+              value={folderId ?? "none"}
+              onValueChange={(value) => setFolderId(value === "none" ? null : (value as string))}
+            >
+              <SelectTrigger className="w-full">
+                <SelectValue placeholder="No folder" />
+              </SelectTrigger>
+              <SelectPopup>
+                <SelectItem value="none">No folder</SelectItem>
+                {folders?.map((folder) => (
+                  <SelectItem key={folder.id} value={folder.id}>
+                    {folder.name}
+                  </SelectItem>
+                ))}
+              </SelectPopup>
+            </Select>
 
             {itemType === "LOGIN" && (
               <LoginItemForm
@@ -254,6 +242,28 @@ export function VaultItemPanel({
                 defaultValues={loginDefaults}
                 isSubmitting={isPending}
                 onSubmit={handleLoginSubmit}
+                onCancel={handleCancel}
+                onDirtyChange={onDirtyChange}
+              />
+            )}
+
+            {itemType === "CARD" && (
+              <CardItemForm
+                key={isCreating ? "new-card" : "edit"}
+                defaultValues={cardDefaults}
+                isSubmitting={isPending}
+                onSubmit={handleCardSubmit}
+                onCancel={handleCancel}
+                onDirtyChange={onDirtyChange}
+              />
+            )}
+
+            {itemType === "IDENTITY" && (
+              <IdentityItemForm
+                key={isCreating ? "new-identity" : "edit"}
+                defaultValues={identityDefaults}
+                isSubmitting={isPending}
+                onSubmit={handleIdentitySubmit}
                 onCancel={handleCancel}
                 onDirtyChange={onDirtyChange}
               />

@@ -2,10 +2,23 @@
 
 import { memo } from "react";
 
-import { IconHeart, IconHeartFilled, IconKey, IconMenu, IconNote } from "@tabler/icons-react";
+import {
+  IconCreditCard,
+  IconHeart,
+  IconHeartFilled,
+  IconIdBadge,
+  IconKey,
+  IconMenu,
+  IconNote,
+} from "@tabler/icons-react";
 
 import { cn } from "@/lib/cn";
-import type { DecryptedVaultItem, LoginPayload } from "@/types/vault.types";
+import type {
+  CardPayload,
+  DecryptedVaultItem,
+  IdentityPayload,
+  LoginPayload,
+} from "@/types/vault.types";
 
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Menu, MenuItem, MenuPopup, MenuTrigger } from "@/components/ui/menu";
@@ -26,6 +39,10 @@ function ItemIcon({ type }: { type: DecryptedVaultItem["type"] }) {
   switch (type) {
     case "LOGIN":
       return <IconKey className="size-5 text-primary" />;
+    case "CARD":
+      return <IconCreditCard className="size-5 text-warning" />;
+    case "IDENTITY":
+      return <IconIdBadge className="size-5 text-info" />;
     case "NOTE":
       return <IconNote className="size-5 text-info" />;
     default:
@@ -44,6 +61,25 @@ function ItemSubtitle({ item }: { item: DecryptedVaultItem }) {
       <p className="truncate text-muted-foreground text-sm">
         {username || email || ""}
         {url ? ` • ${url}` : ""}
+      </p>
+    );
+  }
+  if (item.type === "CARD") {
+    const { name, number } = item.payload as { name?: string; number?: string };
+    const last4 = number?.replace(/\s/g, "").slice(-4);
+    return (
+      <p className="truncate text-muted-foreground text-sm">
+        {name || ""}
+        {last4 ? ` •••• ${last4}` : ""}
+      </p>
+    );
+  }
+  if (item.type === "IDENTITY") {
+    const { company, fullName } = item.payload as { company?: string; fullName?: string };
+    return (
+      <p className="truncate text-muted-foreground text-sm">
+        {fullName || ""}
+        {company ? ` • ${company}` : ""}
       </p>
     );
   }
@@ -68,6 +104,9 @@ export const VaultItemRow = memo(function VaultItemRow({
   const email = isLogin ? ((item.payload as LoginPayload).email ?? "") : "";
   const password = isLogin ? ((item.payload as LoginPayload).password ?? "") : "";
   const identity = username || email;
+  const cardNumber = item.type === "CARD" ? ((item.payload as CardPayload).number ?? "") : "";
+  const identityEmail =
+    item.type === "IDENTITY" ? ((item.payload as IdentityPayload).email ?? "") : "";
 
   return (
     <div
@@ -111,6 +150,12 @@ export const VaultItemRow = memo(function VaultItemRow({
         )}
         {isLogin && password && (
           <CopyButton value={password} label="Password copied" size="icon-sm" />
+        )}
+        {item.type === "CARD" && cardNumber && (
+          <CopyButton value={cardNumber} label="Card number copied" size="icon-sm" />
+        )}
+        {item.type === "IDENTITY" && identityEmail && (
+          <CopyButton value={identityEmail} label="Email copied" size="icon-sm" />
         )}
 
         <Button

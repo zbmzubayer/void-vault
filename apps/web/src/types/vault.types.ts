@@ -1,8 +1,10 @@
 import type { VaultItemPayload, VaultItemType } from "@/lib/crypto";
 
 export type {
+  CardPayload,
   DecryptedFolder,
   DecryptedVaultItem,
+  IdentityPayload,
   LoginPayload,
   NotePayload,
   VaultItemInput,

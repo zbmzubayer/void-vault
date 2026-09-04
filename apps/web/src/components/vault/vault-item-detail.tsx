@@ -3,11 +3,13 @@
 import { useEffect, useState } from "react";
 
 import {
+  IconCreditCard,
   IconEdit,
   IconEye,
   IconEyeOff,
   IconHeart,
   IconHeartFilled,
+  IconIdBadge,
   IconKey,
   IconMenu,
   IconNote,
@@ -21,7 +23,12 @@ import {
   useTrashVaultItem,
 } from "@/hooks/use-vault";
 import { cn } from "@/lib/cn";
-import type { DecryptedVaultItem, LoginPayload } from "@/types/vault.types";
+import type {
+  CardPayload,
+  DecryptedVaultItem,
+  IdentityPayload,
+  LoginPayload,
+} from "@/types/vault.types";
 
 import {
   AlertDialog,
@@ -51,6 +58,10 @@ function ItemIcon({ type }: { type: DecryptedVaultItem["type"] }) {
   switch (type) {
     case "LOGIN":
       return <IconKey className="size-5 text-primary" />;
+    case "CARD":
+      return <IconCreditCard className="size-5 text-warning" />;
+    case "IDENTITY":
+      return <IconIdBadge className="size-5 text-info" />;
     case "NOTE":
       return <IconNote className="size-5 text-info" />;
     default:
@@ -63,6 +74,37 @@ function DetailRow({ label, children }: { label: string; children: React.ReactNo
     <div className="flex flex-col gap-1">
       <span className="text-muted-foreground text-sm">{label}</span>
       <div className="group flex min-w-0 items-center gap-1.5 font-medium">{children}</div>
+    </div>
+  );
+}
+
+/** Masked secret with a per-value reveal toggle and copy button. */
+function MaskedValue({ value, copyLabel }: { value: string; copyLabel: string }) {
+  const [revealed, setRevealed] = useState(false);
+
+  return (
+    <>
+      <span className="min-w-0 flex-1 break-all font-mono">{revealed ? value : "••••••••"}</span>
+      <Button
+        type="button"
+        variant="ghost"
+        size="icon-xs"
+        onClick={() => setRevealed((previous) => !previous)}
+        aria-label={revealed ? "Hide" : "Show"}
+        aria-pressed={revealed}
+      >
+        {revealed ? <IconEyeOff /> : <IconEye />}
+      </Button>
+      <CopyButton value={value} label={copyLabel} className={hoverCopyClass} />
+    </>
+  );
+}
+
+function DetailSection({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <div className="flex flex-col gap-3">
+      <h3 className="font-medium text-muted-foreground text-sm">{title}</h3>
+      <div className="flex flex-col gap-4">{children}</div>
     </div>
   );
 }
@@ -80,7 +122,6 @@ export function VaultItemDetail({ item, folderName, onEdit, onClose }: VaultItem
   const restoreItem = useRestoreVaultItem();
   const purgeItem = usePurgeVaultItem();
 
-  const [passwordRevealed, setPasswordRevealed] = useState(false);
   const [purgeConfirmOpen, setPurgeConfirmOpen] = useState(false);
 
   // "e" enters edit from anywhere in the panel, unless focus is in a form control.
@@ -141,7 +182,12 @@ export function VaultItemDetail({ item, folderName, onEdit, onClose }: VaultItem
   }
 
   const login = item.type === "LOGIN" ? (item.payload as LoginPayload) : null;
+  const card = item.type === "CARD" ? (item.payload as CardPayload) : null;
+  const identity = item.type === "IDENTITY" ? (item.payload as IdentityPayload) : null;
   const noteText = item.type === "NOTE" ? (item.payload as { text?: string }).text : undefined;
+
+  const identityAddress = [identity?.city, identity?.state].filter(Boolean).join(", ");
+  const identityCityLine = [identityAddress, identity?.zip].filter(Boolean).join(" ");
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
@@ -242,24 +288,7 @@ export function VaultItemDetail({ item, folderName, onEdit, onClose }: VaultItem
 
           {login?.password && (
             <DetailRow label="Password">
-              <span className="min-w-0 flex-1 break-all font-mono">
-                {passwordRevealed ? login.password : "••••••••"}
-              </span>
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon-xs"
-                onClick={() => setPasswordRevealed((previous) => !previous)}
-                aria-label={passwordRevealed ? "Hide password" : "Show password"}
-                aria-pressed={passwordRevealed}
-              >
-                {passwordRevealed ? <IconEyeOff /> : <IconEye />}
-              </Button>
-              <CopyButton
-                value={login.password}
-                label="Password copied"
-                className={hoverCopyClass}
-              />
+              <MaskedValue value={login.password} copyLabel="Password copied" />
             </DetailRow>
           )}
 
@@ -293,6 +322,208 @@ export function VaultItemDetail({ item, folderName, onEdit, onClose }: VaultItem
             <DetailRow label="Note">
               <p className="min-w-0 flex-1 whitespace-pre-wrap">{noteText}</p>
             </DetailRow>
+          )}
+
+          {card && (
+            <>
+              {card.name && (
+                <DetailRow label="Name on card">
+                  <span className="min-w-0 flex-1 truncate">{card.name}</span>
+                  <CopyButton value={card.name} label="Name copied" className={hoverCopyClass} />
+                </DetailRow>
+              )}
+
+              {card.number && (
+                <DetailRow label="Card number">
+                  <span className="min-w-0 flex-1 break-all font-mono">{card.number}</span>
+                  <CopyButton
+                    value={card.number}
+                    label="Card number copied"
+                    className={hoverCopyClass}
+                  />
+                </DetailRow>
+              )}
+
+              {card.expiry && (
+                <DetailRow label="Expiration date">
+                  <span className="min-w-0 flex-1">{card.expiry}</span>
+                </DetailRow>
+              )}
+
+              {card.code && (
+                <DetailRow label="Security code">
+                  <MaskedValue value={card.code} copyLabel="Security code copied" />
+                </DetailRow>
+              )}
+
+              {card.pin && (
+                <DetailRow label="PIN">
+                  <MaskedValue value={card.pin} copyLabel="PIN copied" />
+                </DetailRow>
+              )}
+
+              {card.notes && (
+                <DetailRow label="Note">
+                  <p className="min-w-0 flex-1 whitespace-pre-wrap">{card.notes}</p>
+                </DetailRow>
+              )}
+            </>
+          )}
+
+          {identity && (
+            <>
+              <DetailSection title="Personal details">
+                {identity.fullName && (
+                  <DetailRow label="Full name">
+                    <span className="min-w-0 flex-1 truncate">{identity.fullName}</span>
+                    <CopyButton
+                      value={identity.fullName}
+                      label="Name copied"
+                      className={hoverCopyClass}
+                    />
+                  </DetailRow>
+                )}
+
+                {identity.email && (
+                  <DetailRow label="Email">
+                    <span className="min-w-0 flex-1 truncate">{identity.email}</span>
+                    <CopyButton
+                      value={identity.email}
+                      label="Email copied"
+                      className={hoverCopyClass}
+                    />
+                  </DetailRow>
+                )}
+
+                {identity.phone && (
+                  <DetailRow label="Phone">
+                    <span className="min-w-0 flex-1 truncate">{identity.phone}</span>
+                    <CopyButton
+                      value={identity.phone}
+                      label="Phone copied"
+                      className={hoverCopyClass}
+                    />
+                  </DetailRow>
+                )}
+
+                {identity.company && (
+                  <DetailRow label="Company">
+                    <span className="min-w-0 flex-1 truncate">{identity.company}</span>
+                    <CopyButton
+                      value={identity.company}
+                      label="Company copied"
+                      className={hoverCopyClass}
+                    />
+                  </DetailRow>
+                )}
+              </DetailSection>
+
+              {(identity.address1 ||
+                identity.address2 ||
+                identity.address3 ||
+                identity.street ||
+                identityCityLine ||
+                identity.country) && (
+                <DetailSection title="Address">
+                  {identity.address1 && (
+                    <DetailRow label="Address 1">
+                      <span className="min-w-0 flex-1">{identity.address1}</span>
+                    </DetailRow>
+                  )}
+                  {identity.address2 && (
+                    <DetailRow label="Address 2">
+                      <span className="min-w-0 flex-1">{identity.address2}</span>
+                    </DetailRow>
+                  )}
+                  {identity.address3 && (
+                    <DetailRow label="Address 3">
+                      <span className="min-w-0 flex-1">{identity.address3}</span>
+                    </DetailRow>
+                  )}
+                  {identity.street && (
+                    <DetailRow label="Street">
+                      <span className="min-w-0 flex-1">{identity.street}</span>
+                    </DetailRow>
+                  )}
+                  {identityCityLine && (
+                    <DetailRow label="City / State / ZIP">
+                      <span className="min-w-0 flex-1">{identityCityLine}</span>
+                    </DetailRow>
+                  )}
+                  {identity.country && (
+                    <DetailRow label="Country / Region">
+                      <span className="min-w-0 flex-1">{identity.country}</span>
+                    </DetailRow>
+                  )}
+                </DetailSection>
+              )}
+
+              {(identity.ssn || identity.passportNumber || identity.licenseNumber) && (
+                <DetailSection title="Identification">
+                  {identity.ssn && (
+                    <DetailRow label="Social security number">
+                      <span className="min-w-0 flex-1 break-all font-mono">{identity.ssn}</span>
+                      <CopyButton
+                        value={identity.ssn}
+                        label="SSN copied"
+                        className={hoverCopyClass}
+                      />
+                    </DetailRow>
+                  )}
+                  {identity.passportNumber && (
+                    <DetailRow label="Passport number">
+                      <span className="min-w-0 flex-1">{identity.passportNumber}</span>
+                      <CopyButton
+                        value={identity.passportNumber}
+                        label="Passport number copied"
+                        className={hoverCopyClass}
+                      />
+                    </DetailRow>
+                  )}
+                  {identity.licenseNumber && (
+                    <DetailRow label="License number">
+                      <span className="min-w-0 flex-1">{identity.licenseNumber}</span>
+                      <CopyButton
+                        value={identity.licenseNumber}
+                        label="License number copied"
+                        className={hoverCopyClass}
+                      />
+                    </DetailRow>
+                  )}
+                </DetailSection>
+              )}
+
+              {(identity.x || identity.linkedin) && (
+                <DetailSection title="Social">
+                  {identity.x && (
+                    <DetailRow label="X">
+                      <span className="min-w-0 flex-1 truncate">{identity.x}</span>
+                      <CopyButton
+                        value={identity.x}
+                        label="X handle copied"
+                        className={hoverCopyClass}
+                      />
+                    </DetailRow>
+                  )}
+                  {identity.linkedin && (
+                    <DetailRow label="LinkedIn">
+                      <span className="min-w-0 flex-1 truncate">{identity.linkedin}</span>
+                      <CopyButton
+                        value={identity.linkedin}
+                        label="LinkedIn copied"
+                        className={hoverCopyClass}
+                      />
+                    </DetailRow>
+                  )}
+                </DetailSection>
+              )}
+
+              {identity.notes && (
+                <DetailRow label="Note">
+                  <p className="min-w-0 flex-1 whitespace-pre-wrap">{identity.notes}</p>
+                </DetailRow>
+              )}
+            </>
           )}
 
           <div className="flex flex-col gap-3 rounded-lg border px-4 py-3 text-xs">

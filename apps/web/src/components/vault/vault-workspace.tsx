@@ -6,7 +6,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useFolders, useTrashItems, useVaultItems } from "@/hooks/use-vault";
 import { cn } from "@/lib/cn";
 import type {
+  CardPayload,
   DecryptedVaultItem,
+  IdentityPayload,
   LoginPayload,
   VaultItemType,
   VaultSort,
@@ -38,6 +40,14 @@ function viewTitle(view: VaultView, folderName?: string): string {
       return "All items";
   }
 }
+
+/** Maps the `?new=` search param value to its vault item type. */
+const NEW_TYPE_PARAMS: Record<string, VaultItemType> = {
+  login: "LOGIN",
+  card: "CARD",
+  identity: "IDENTITY",
+  note: "NOTE",
+};
 
 export function VaultWorkspace() {
   const searchParams = useSearchParams();
@@ -89,6 +99,19 @@ export function VaultWorkspace() {
           if (payload.username?.toLowerCase().includes(query)) return true;
           if (payload.url?.toLowerCase().includes(query)) return true;
         }
+        if (item.type === "CARD") {
+          const payload = item.payload as CardPayload;
+          if (payload.name?.toLowerCase().includes(query)) return true;
+          if (payload.number?.replace(/\s/g, "").includes(query.replace(/\s/g, ""))) {
+            return true;
+          }
+        }
+        if (item.type === "IDENTITY") {
+          const payload = item.payload as IdentityPayload;
+          if (payload.fullName?.toLowerCase().includes(query)) return true;
+          if (payload.email?.toLowerCase().includes(query)) return true;
+          if (payload.company?.toLowerCase().includes(query)) return true;
+        }
         return false;
       });
     }
@@ -127,7 +150,7 @@ export function VaultWorkspace() {
   useEffect(() => {
     const invalidItem = Boolean(itemId && items && !selectedItem);
     const strayMode = !itemId && mode !== null;
-    const invalidNew = newParam !== null && newParam !== "login" && newParam !== "note";
+    const invalidNew = newParam !== null && !(newParam in NEW_TYPE_PARAMS);
     if (!invalidItem && !strayMode && !invalidNew) return;
 
     const params = new URLSearchParams(searchParams);
@@ -193,15 +216,18 @@ export function VaultWorkspace() {
     [requestNav, applyParams]
   );
 
-  const handleCreateItem = useCallback(() => {
-    requestNav(() =>
-      applyParams((params) => {
-        params.set("new", "login");
-        params.delete("item");
-        params.delete("mode");
-      })
-    );
-  }, [requestNav, applyParams]);
+  const handleCreateItem = useCallback(
+    (type: VaultItemType) => {
+      requestNav(() =>
+        applyParams((params) => {
+          params.set("new", type.toLowerCase());
+          params.delete("item");
+          params.delete("mode");
+        })
+      );
+    },
+    [requestNav, applyParams]
+  );
 
   function handleClearSelection() {
     requestNav(() =>
@@ -224,8 +250,7 @@ export function VaultWorkspace() {
     setHeaderData({ title: headerTitle, count: headerCount, onCreateItem: handleCreateItem });
   }, [setHeaderData, headerTitle, headerCount, handleCreateItem]);
 
-  const newType: VaultItemType | null =
-    newParam === "note" ? "NOTE" : newParam === "login" ? "LOGIN" : null;
+  const newType: VaultItemType | null = newParam ? (NEW_TYPE_PARAMS[newParam] ?? null) : null;
   const panelActive = Boolean(newType ?? selectedItem);
   const isEditing = mode === "edit" && Boolean(selectedItem) && !selectedItem?.isTrash;
 
