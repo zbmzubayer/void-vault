@@ -45,6 +45,10 @@ const envSchema = z.object({
     .default("7d"),
   AUTH_ACCESS_COOKIE_NAME: z.string().default("access"),
   AUTH_REFRESH_COOKIE_NAME: z.string().default("refresh"),
+  // Optional parent domain for auth cookies (e.g., "zubayer.dev") so both the
+  // API and the web app (sibling subdomains) receive them. Leave unset for
+  // host-only cookies on same-origin setups.
+  AUTH_COOKIE_DOMAIN: z.string().optional(),
   AUTH_TOKEN_ISSUER: z.string().default("http://localhost:5000"),
   AUTH_TOKEN_AUDIENCE: z.string().default("http://localhost:3000"),
 });

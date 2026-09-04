@@ -91,24 +91,25 @@ The server stores only ciphertext and metadata. Item payloads are opaque
 Validated by `src/config/env.validation.ts` (zod) at boot — the process fails fast on
 invalid configuration.
 
-| Variable                    | Purpose                                                |
-| --------------------------- | ------------------------------------------------------ |
-| `NODE_ENV`                  | `development` \| `test` \| `production`                |
-| `PORT`                      | API port (default `5000`)                              |
-| `APP_NAME`                  | Application name                                       |
-| `CORS_ORIGIN`               | Comma-separated allowed frontend origins               |
-| `DATABASE_URL`              | PostgreSQL connection string                           |
-| `THROTTLER_TTL`             | Rate-limit window in ms (default `60000`)              |
-| `THROTTLER_LIMIT`           | Max requests per window (default `100`)                |
-| `AUTH_ACCESS_TOKEN_SECRET`  | Secret for access-token JWE (min 32 chars)             |
-| `AUTH_REFRESH_TOKEN_SECRET` | Secret for refresh-token JWE (min 32 chars)            |
-| `AUTH_KDF_PARAMS_PEPPER`    | Pepper for deterministic fake KDF salts (min 32 chars) |
-| `AUTH_ACCESS_TOKEN_TTL`     | Access-token lifetime, e.g. `15m`                      |
-| `AUTH_REFRESH_TOKEN_TTL`    | Refresh-token lifetime, e.g. `7d`                      |
-| `AUTH_ACCESS_COOKIE_NAME`   | Access cookie name (default `access`)                  |
-| `AUTH_REFRESH_COOKIE_NAME`  | Refresh cookie name (default `refresh`)                |
-| `AUTH_TOKEN_ISSUER`         | JWT issuer                                             |
-| `AUTH_TOKEN_AUDIENCE`       | Comma-separated JWT audiences                          |
+| Variable                    | Purpose                                                                                                                       |
+| --------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `NODE_ENV`                  | `development` \| `test` \| `production`                                                                                       |
+| `PORT`                      | API port (default `5000`)                                                                                                     |
+| `APP_NAME`                  | Application name                                                                                                              |
+| `CORS_ORIGIN`               | Comma-separated allowed frontend origins                                                                                      |
+| `DATABASE_URL`              | PostgreSQL connection string                                                                                                  |
+| `THROTTLER_TTL`             | Rate-limit window in ms (default `60000`)                                                                                     |
+| `THROTTLER_LIMIT`           | Max requests per window (default `100`)                                                                                       |
+| `AUTH_ACCESS_TOKEN_SECRET`  | Secret for access-token JWE (min 32 chars)                                                                                    |
+| `AUTH_REFRESH_TOKEN_SECRET` | Secret for refresh-token JWE (min 32 chars)                                                                                   |
+| `AUTH_KDF_PARAMS_PEPPER`    | Pepper for deterministic fake KDF salts (min 32 chars)                                                                        |
+| `AUTH_ACCESS_TOKEN_TTL`     | Access-token lifetime, e.g. `15m`                                                                                             |
+| `AUTH_REFRESH_TOKEN_TTL`    | Refresh-token lifetime, e.g. `7d`                                                                                             |
+| `AUTH_ACCESS_COOKIE_NAME`   | Access cookie name (default `access`)                                                                                         |
+| `AUTH_REFRESH_COOKIE_NAME`  | Refresh cookie name (default `refresh`)                                                                                       |
+| `AUTH_COOKIE_DOMAIN`        | Optional parent domain for auth cookies (e.g., `zubayer.dev` when API and web are sibling subdomains; set on the web app too) |
+| `AUTH_TOKEN_ISSUER`         | JWT issuer                                                                                                                    |
+| `AUTH_TOKEN_AUDIENCE`       | Comma-separated JWT audiences                                                                                                 |
 
 ## Testing
 

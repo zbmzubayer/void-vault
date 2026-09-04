@@ -125,11 +125,13 @@ export class AuthTokenService {
 
   setAuthCookies(res: Response, accessToken: string, refreshToken: string): void {
     const isProduction = this.configService.get("NODE_ENV") === "production";
+    const domain = this.configService.get<string | undefined>("AUTH_COOKIE_DOMAIN");
 
     res.cookie(this.configService.get("AUTH_ACCESS_COOKIE_NAME"), accessToken, {
       httpOnly: true,
       secure: isProduction,
       sameSite: "strict",
+      domain,
       path: "/",
       maxAge: this.accessTokenTTL,
     });
@@ -138,14 +140,17 @@ export class AuthTokenService {
       httpOnly: true,
       secure: isProduction,
       sameSite: "strict",
+      domain,
       path: "/",
       maxAge: this.refreshTokenTTL,
     });
   }
 
   clearAuthCookies(res: Response): void {
-    res.clearCookie(this.configService.get("AUTH_ACCESS_COOKIE_NAME"), { path: "/" });
-    res.clearCookie(this.configService.get("AUTH_REFRESH_COOKIE_NAME"), { path: "/" });
+    const domain = this.configService.get<string | undefined>("AUTH_COOKIE_DOMAIN");
+
+    res.clearCookie(this.configService.get("AUTH_ACCESS_COOKIE_NAME"), { domain, path: "/" });
+    res.clearCookie(this.configService.get("AUTH_REFRESH_COOKIE_NAME"), { domain, path: "/" });
   }
 
   private async encryptJWT<T extends AccessTokenPayload | RefreshTokenPayload>(
