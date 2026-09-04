@@ -19,14 +19,16 @@ export type { VaultItemType };
 import { decryptJson, decryptString, encryptJson, encryptString } from "./aes-gcm-item";
 
 export interface LoginPayload {
-  username: string;
-  password: string;
+  email?: string;
+  username?: string;
+  password?: string;
+  totpSecret?: string; // base32 secret or full otpauth:// URI, stored as entered
   url?: string;
   notes?: string;
 }
 
 export interface NotePayload {
-  text: string;
+  text?: string;
 }
 
 export type VaultItemPayload = LoginPayload | NotePayload;
@@ -65,9 +67,8 @@ function assertUnreachable(type: never): never {
 function _defaultPayload(type: VaultItemType): VaultItemPayload {
   switch (type) {
     case "LOGIN":
-      return { username: "", password: "" };
     case "NOTE":
-      return { text: "" };
+      return {};
     case "CARD":
     case "BANK_ACCOUNT":
     case "IDENTITY":
@@ -82,15 +83,17 @@ function validatePayload(type: VaultItemType, payload: VaultItemPayload): VaultI
     case "LOGIN": {
       const login = payload as LoginPayload;
       return {
-        username: login.username ?? "",
-        password: login.password ?? "",
-        url: login.url,
-        notes: login.notes,
+        email: login.email || undefined,
+        username: login.username || undefined,
+        password: login.password || undefined,
+        totpSecret: login.totpSecret || undefined,
+        url: login.url || undefined,
+        notes: login.notes || undefined,
       };
     }
     case "NOTE": {
       const note = payload as NotePayload;
-      return { text: note.text ?? "" };
+      return { text: note.text || undefined };
     }
     case "CARD":
     case "BANK_ACCOUNT":
