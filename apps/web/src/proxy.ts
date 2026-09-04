@@ -1,6 +1,7 @@
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 
+import { ENV_PRIVATE } from "@/config/env-private";
 import type { AuthSessionResponseDto } from "@/types/client";
 
 const PROTECTED_ROUTES = ["/vault"];
@@ -34,8 +35,8 @@ export async function proxy(request: NextRequest) {
 
     if (!res.ok) {
       const response = NextResponse.redirect(new URL("/", request.url));
-      response.cookies.delete("access");
-      response.cookies.delete("refresh");
+      response.cookies.delete({ name: "access", domain: ENV_PRIVATE.AUTH_COOKIE_DOMAIN });
+      response.cookies.delete({ name: "refresh", domain: ENV_PRIVATE.AUTH_COOKIE_DOMAIN });
       return response;
     }
 
