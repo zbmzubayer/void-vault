@@ -1,3 +1,5 @@
+import { useCallback } from "react";
+
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import {
@@ -14,13 +16,22 @@ import {
   trashVaultItemService,
   updateVaultItemService,
 } from "@/services/vault.api";
-import type { VaultItemInput } from "@/types/vault.types";
+import type { DecryptedVaultItem, VaultItemInput } from "@/types/vault.types";
 
 const vaultKeys = {
   items: ["vault", "items"] as const,
   trash: ["vault", "items", "trash"] as const,
   folders: ["vault", "folders"] as const,
 };
+
+interface ItemsSnapshot {
+  previousItems?: DecryptedVaultItem[];
+}
+
+interface ItemsAndTrashSnapshot {
+  previousItems?: DecryptedVaultItem[];
+  previousTrash?: DecryptedVaultItem[];
+}
 
 export function useVaultItems(options: { enabled?: boolean } = {}) {
   return useQuery({
@@ -57,85 +68,190 @@ export function useFolders() {
   });
 }
 
-function useInvalidateVault() {
-  const queryClient = useQueryClient();
-  return () => {
-    queryClient.invalidateQueries({ queryKey: vaultKeys.items });
-    queryClient.invalidateQueries({ queryKey: vaultKeys.trash });
-    queryClient.invalidateQueries({ queryKey: vaultKeys.folders });
-  };
-}
-
 export function useCreateVaultItem() {
-  const invalidate = useInvalidateVault();
+  const queryClient = useQueryClient();
   return useMutation({
     mutationFn: createVaultItemService,
-    onSuccess: invalidate,
+    onSuccess: () => {
+      // Folder names render on sidebar + item badges alongside the new row.
+      queryClient.invalidateQueries({ queryKey: vaultKeys.folders });
+      queryClient.invalidateQueries({ queryKey: vaultKeys.items });
+    },
   });
 }
 
 export function useUpdateVaultItem() {
-  const invalidate = useInvalidateVault();
+  const queryClient = useQueryClient();
   return useMutation({
     mutationFn: ({ id, input }: { id: string; input: VaultItemInput }) =>
       updateVaultItemService(id, input),
-    onSuccess: invalidate,
+    // The favorite toggle only flips metadata, so reflect it immediately; full
+    // edits still refetch onSettled because the ciphertext changed.
+    onMutate: async ({ id, input }): Promise<ItemsSnapshot> => {
+      await queryClient.cancelQueries({ queryKey: vaultKeys.items });
+      const previousItems = queryClient.getQueryData<DecryptedVaultItem[]>(vaultKeys.items);
+      if (previousItems) {
+        queryClient.setQueryData<DecryptedVaultItem[]>(vaultKeys.items, (old) =>
+          old?.map((item) =>
+            item.id === id ? { ...item, isFavorite: input.isFavorite ?? item.isFavorite } : item
+          )
+        );
+      }
+      return { previousItems };
+    },
+    onError: (_error, _variables, context) => {
+      if (context?.previousItems) {
+        queryClient.setQueryData(vaultKeys.items, context.previousItems);
+      }
+    },
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: vaultKeys.items });
+    },
   });
 }
 
 export function useTrashVaultItem() {
-  const invalidate = useInvalidateVault();
+  const queryClient = useQueryClient();
   return useMutation({
     mutationFn: trashVaultItemService,
-    onSuccess: invalidate,
+    onMutate: async (id): Promise<ItemsAndTrashSnapshot> => {
+      await queryClient.cancelQueries({ queryKey: vaultKeys.items });
+      await queryClient.cancelQueries({ queryKey: vaultKeys.trash });
+      const previousItems = queryClient.getQueryData<DecryptedVaultItem[]>(vaultKeys.items);
+      const previousTrash = queryClient.getQueryData<DecryptedVaultItem[]>(vaultKeys.trash);
+      const item = previousItems?.find((entry) => entry.id === id);
+      if (item) {
+        queryClient.setQueryData<DecryptedVaultItem[]>(vaultKeys.items, (old) =>
+          old?.filter((entry) => entry.id !== id)
+        );
+        queryClient.setQueryData<DecryptedVaultItem[]>(vaultKeys.trash, (old) =>
+          old ? [...old, { ...item, isTrash: true }] : old
+        );
+      }
+      return { previousItems, previousTrash };
+    },
+    onError: (_error, _id, context) => {
+      if (context?.previousItems) {
+        queryClient.setQueryData(vaultKeys.items, context.previousItems);
+      }
+      if (context?.previousTrash) {
+        queryClient.setQueryData(vaultKeys.trash, context.previousTrash);
+      }
+    },
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: vaultKeys.items });
+      queryClient.invalidateQueries({ queryKey: vaultKeys.trash });
+    },
   });
 }
 
 export function useRestoreVaultItem() {
-  const invalidate = useInvalidateVault();
+  const queryClient = useQueryClient();
   return useMutation({
     mutationFn: restoreVaultItemService,
-    onSuccess: invalidate,
+    onMutate: async (id): Promise<ItemsAndTrashSnapshot> => {
+      await queryClient.cancelQueries({ queryKey: vaultKeys.items });
+      await queryClient.cancelQueries({ queryKey: vaultKeys.trash });
+      const previousItems = queryClient.getQueryData<DecryptedVaultItem[]>(vaultKeys.items);
+      const previousTrash = queryClient.getQueryData<DecryptedVaultItem[]>(vaultKeys.trash);
+      const item = previousTrash?.find((entry) => entry.id === id);
+      if (item) {
+        queryClient.setQueryData<DecryptedVaultItem[]>(vaultKeys.trash, (old) =>
+          old?.filter((entry) => entry.id !== id)
+        );
+        queryClient.setQueryData<DecryptedVaultItem[]>(vaultKeys.items, (old) =>
+          old ? [...old, { ...item, isTrash: false }] : old
+        );
+      }
+      return { previousItems, previousTrash };
+    },
+    onError: (_error, _id, context) => {
+      if (context?.previousItems) {
+        queryClient.setQueryData(vaultKeys.items, context.previousItems);
+      }
+      if (context?.previousTrash) {
+        queryClient.setQueryData(vaultKeys.trash, context.previousTrash);
+      }
+    },
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: vaultKeys.trash });
+      queryClient.invalidateQueries({ queryKey: vaultKeys.items });
+    },
   });
 }
 
 export function usePurgeVaultItem() {
-  const invalidate = useInvalidateVault();
+  const queryClient = useQueryClient();
   return useMutation({
     mutationFn: purgeVaultItemService,
-    onSuccess: invalidate,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: vaultKeys.trash });
+    },
   });
 }
 
 export function useCreateFolder() {
-  const invalidate = useInvalidateVault();
+  const queryClient = useQueryClient();
   return useMutation({
     mutationFn: createFolderService,
-    onSuccess: invalidate,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: vaultKeys.folders });
+      queryClient.invalidateQueries({ queryKey: vaultKeys.items });
+    },
   });
 }
 
 export function useRenameFolder() {
-  const invalidate = useInvalidateVault();
+  const queryClient = useQueryClient();
   return useMutation({
     mutationFn: ({ id, name }: { id: string; name: string }) => renameFolderService(id, name),
-    onSuccess: invalidate,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: vaultKeys.folders });
+      queryClient.invalidateQueries({ queryKey: vaultKeys.items });
+    },
   });
 }
 
 export function useDeleteFolder() {
-  const invalidate = useInvalidateVault();
+  const queryClient = useQueryClient();
   return useMutation({
     mutationFn: deleteFolderService,
-    onSuccess: invalidate,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: vaultKeys.folders });
+      queryClient.invalidateQueries({ queryKey: vaultKeys.items });
+    },
   });
 }
 
 export function useAssignVaultItemFolder() {
-  const invalidate = useInvalidateVault();
+  const queryClient = useQueryClient();
   return useMutation({
     mutationFn: ({ itemId, folderId }: { itemId: string; folderId: string | null }) =>
       assignVaultItemFolderService(itemId, folderId),
-    onSuccess: invalidate,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: vaultKeys.folders });
+      queryClient.invalidateQueries({ queryKey: vaultKeys.items });
+    },
   });
+}
+
+// Stable callback identity: `mutate` is referentially stable, so memoized rows
+// keep skipping re-renders. Owns the VaultItemInput construction for the toggle.
+export function useToggleFavorite() {
+  const { mutate: updateItem } = useUpdateVaultItem();
+  return useCallback(
+    (item: DecryptedVaultItem) => {
+      updateItem({
+        id: item.id,
+        input: {
+          type: item.type,
+          title: item.title,
+          payload: item.payload,
+          isFavorite: !item.isFavorite,
+          folderId: item.folderId,
+        },
+      });
+    },
+    [updateItem]
+  );
 }
