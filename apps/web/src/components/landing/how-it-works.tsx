@@ -1,6 +1,8 @@
 import type { Icon } from "@tabler/icons-react";
 import { IconCloudLock, IconKey, IconLockSquareRounded } from "@tabler/icons-react";
 
+import { Reveal } from "@/components/motion/reveal";
+
 type Step = {
   icon: Icon;
   title: string;
@@ -30,30 +32,36 @@ const steps: Step[] = [
 
 export function HowItWorks() {
   return (
-    <section id="how-it-works" className="border-border/60 border-t">
+    <section id="how-it-works" className="border-primary/10 border-t">
       <div className="mx-auto w-full max-w-6xl px-4 py-20 sm:px-6 lg:py-28">
-        <div className="mx-auto max-w-2xl text-center">
-          <h2 className="text-balance font-semibold text-3xl tracking-tight sm:text-4xl">
+        <Reveal className="mx-auto max-w-2xl text-center">
+          <h2 className="text-balance font-heading font-semibold text-3xl tracking-tight sm:text-4xl">
             How zero-knowledge works
           </h2>
           <p className="mt-4 text-pretty text-lg text-muted-foreground">
             Three steps stand between your secrets and everyone else — including us.
           </p>
-        </div>
+        </Reveal>
 
-        <ol className="mt-14 grid gap-10 md:grid-cols-3">
+        <ol className="relative mt-14 grid gap-10 md:grid-cols-3">
+          <div
+            aria-hidden
+            className="absolute top-6 right-[20%] left-[20%] hidden h-px bg-[repeating-linear-gradient(90deg,var(--color-primary)/35%_0_8px,transparent_8px_16px)] [mask-image:linear-gradient(90deg,transparent,black_15%,black_85%,transparent)] md:block"
+          />
           {steps.map((step, index) => (
-            <li key={step.title} className="relative flex flex-col items-start gap-4">
-              <div className="flex items-center gap-4">
-                <span className="flex size-12 items-center justify-center rounded-xl border border-border bg-card">
-                  <step.icon className="size-6 text-foreground" />
-                </span>
-                <span className="font-mono text-muted-foreground text-sm">
-                  {String(index + 1).padStart(2, "0")}
-                </span>
-              </div>
-              <h3 className="font-semibold text-lg tracking-tight">{step.title}</h3>
-              <p className="text-muted-foreground text-sm leading-relaxed">{step.description}</p>
+            <li key={step.title}>
+              <Reveal className="relative flex flex-col items-start gap-4" delay={index * 0.12}>
+                <div className="flex items-center gap-4">
+                  <span className="flex size-12 items-center justify-center rounded-xl border border-primary/20 bg-card shadow-md shadow-primary/10">
+                    <step.icon className="size-6 text-primary" />
+                  </span>
+                  <span className="font-medium font-mono text-primary text-sm">
+                    {String(index + 1).padStart(2, "0")}
+                  </span>
+                </div>
+                <h3 className="font-heading font-semibold text-lg tracking-tight">{step.title}</h3>
+                <p className="text-muted-foreground text-sm leading-relaxed">{step.description}</p>
+              </Reveal>
             </li>
           ))}
         </ol>

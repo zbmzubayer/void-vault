@@ -116,9 +116,6 @@
   /* Danger */
   --danger: oklch(0.68 0.2126 24.89);
   --danger-foreground: oklch(1 0 0);
-  /* Font */
-  --font-geist-sans: "Geist", sans-serif;
-  --font-geist-mono: "Geist Mono", monospace;
   /* Opacity */
   --opacity-hover: 0.8;
   /* Radius */
@@ -172,6 +169,131 @@
   --danger-foreground: oklch(1 0 0);
   /* Opacity */
   --opacity-hover: 0.9;
+}
+
+/* Scoped dark emerald theme for the landing and auth pages.
+   Overrides the token CSS vars so every utility inside the subtree recolors,
+   without touching the `.dark` palette used by the vault app shell. */
+.theme-aurora {
+  --background: oklch(0.145 0.015 160);
+  --foreground: oklch(0.96 0.008 160);
+  --card: oklch(0.175 0.018 160);
+  --card-foreground: oklch(0.96 0.008 160);
+  --popover: oklch(0.175 0.018 160);
+  --popover-foreground: oklch(0.96 0.008 160);
+  --primary: oklch(0.75 0.17 162);
+  --primary-foreground: oklch(0.17 0.035 165);
+  --secondary: oklch(0.21 0.02 160);
+  --secondary-foreground: oklch(0.96 0.008 160);
+  --muted: oklch(0.21 0.02 160);
+  --muted-foreground: oklch(0.7 0.03 160);
+  --accent: oklch(0.235 0.03 162);
+  --accent-foreground: oklch(0.96 0.008 160);
+  --destructive: oklch(0.396 0.141 25.723);
+  --destructive-foreground: oklch(0.637 0.237 25.331);
+  --border: oklch(0.75 0.17 162 / 14%);
+  --input: oklch(0.75 0.17 162 / 20%);
+  --ring: oklch(0.75 0.17 162);
+  --chart-1: oklch(0.75 0.17 162);
+  --chart-2: oklch(0.696 0.17 184.704);
+  --chart-3: oklch(0.769 0.188 70.08);
+  --chart-4: oklch(0.627 0.265 303.9);
+  --chart-5: oklch(0.645 0.246 16.439);
+  --sidebar: oklch(0.175 0.018 160);
+  --sidebar-foreground: oklch(0.96 0.008 160);
+  --sidebar-primary: oklch(0.75 0.17 162);
+  --sidebar-primary-foreground: oklch(0.17 0.035 165);
+  --sidebar-accent: oklch(0.235 0.03 162);
+  --sidebar-accent-foreground: oklch(0.96 0.008 160);
+  --sidebar-border: oklch(0.75 0.17 162 / 14%);
+  --sidebar-ring: oklch(0.75 0.17 162);
+  /* Info */
+  --info: var(--color-blue-500);
+  --info-foreground: var(--color-blue-400);
+  /* Success */
+  --success: oklch(0.73 0.1935 150.81);
+  --success-foreground: oklch(1 0 0);
+  /* Warning */
+  --warning: oklch(0.78 0.1585 72.33);
+  --warning-foreground: oklch(1 0 0);
+  /* Danger */
+  --danger: oklch(0.68 0.2126 24.89);
+  --danger-foreground: oklch(1 0 0);
+  /* Opacity */
+  --opacity-hover: 0.9;
+  color-scheme: dark;
+}
+
+/* Decorative motion primitives (landing / auth pages) */
+@keyframes aurora-drift {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  33% {
+    transform: translate3d(6%, -5%, 0) scale(1.08);
+  }
+  66% {
+    transform: translate3d(-5%, 4%, 0) scale(0.95);
+  }
+}
+
+@keyframes glow-pulse {
+  0%,
+  100% {
+    opacity: 0.55;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@keyframes shimmer {
+  0% {
+    background-position: 200% center;
+  }
+  100% {
+    background-position: -200% center;
+  }
+}
+
+@utility animate-aurora-drift {
+  animation: aurora-drift 24s ease-in-out infinite;
+}
+
+@utility animate-aurora-drift-slow {
+  animation: aurora-drift 32s ease-in-out infinite reverse;
+}
+
+@utility animate-glow-pulse {
+  animation: glow-pulse 6s ease-in-out infinite;
+}
+
+@utility animate-shimmer {
+  animation: shimmer 8s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-aurora-drift,
+  .animate-aurora-drift-slow,
+  .animate-glow-pulse,
+  .animate-shimmer {
+    animation: none;
+  }
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
+
+.theme-aurora [id] {
+  scroll-margin-top: 5rem;
 }
 
 @layer base {

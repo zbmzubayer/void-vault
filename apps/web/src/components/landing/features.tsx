@@ -8,6 +8,10 @@ import {
   IconShieldLock,
 } from "@tabler/icons-react";
 
+import { GlowCard } from "@/components/motion/glow-card";
+import { Reveal } from "@/components/motion/reveal";
+import { StaggerContainer, StaggerItem } from "@/components/motion/stagger";
+
 type Feature = {
   icon: Icon;
   title: string;
@@ -55,34 +59,37 @@ const features: Feature[] = [
 
 export function Features() {
   return (
-    <section id="features" className="border-border/60 border-t bg-muted/30">
+    <section id="features" className="border-primary/10 border-t">
       <div className="mx-auto w-full max-w-6xl px-4 py-20 sm:px-6 lg:py-28">
-        <div className="mx-auto max-w-2xl text-center">
-          <h2 className="text-balance font-semibold text-3xl tracking-tight sm:text-4xl">
+        <Reveal className="mx-auto max-w-2xl text-center">
+          <h2 className="text-balance font-heading font-semibold text-3xl tracking-tight sm:text-4xl">
             Security isn't a feature. It's the foundation.
           </h2>
           <p className="mt-4 text-pretty text-lg text-muted-foreground">
             Every layer of Void Vault is built around one principle: if we can't see your data,
             neither can anyone who breaches us.
           </p>
-        </div>
+        </Reveal>
 
-        <div className="mt-14 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+        <StaggerContainer className="mt-14 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {features.map((feature) => (
-            <article
-              key={feature.title}
-              className="rounded-2xl border border-border bg-card p-6 transition-colors hover:border-primary/40"
-            >
-              <span className="flex size-11 items-center justify-center rounded-lg bg-muted">
-                <feature.icon className="size-5.5 text-foreground" />
-              </span>
-              <h3 className="mt-5 font-semibold text-lg tracking-tight">{feature.title}</h3>
-              <p className="mt-2 text-muted-foreground text-sm leading-relaxed">
-                {feature.description}
-              </p>
-            </article>
+            <StaggerItem key={feature.title}>
+              <GlowCard className="h-full rounded-2xl border border-border bg-card transition-[border-color,transform] duration-300 hover:-translate-y-1 hover:border-primary/40">
+                <article className="h-full p-6">
+                  <span className="flex size-11 items-center justify-center rounded-lg bg-primary/10">
+                    <feature.icon className="size-5.5 text-primary" />
+                  </span>
+                  <h3 className="mt-5 font-heading font-semibold text-lg tracking-tight">
+                    {feature.title}
+                  </h3>
+                  <p className="mt-2 text-muted-foreground text-sm leading-relaxed">
+                    {feature.description}
+                  </p>
+                </article>
+              </GlowCard>
+            </StaggerItem>
           ))}
-        </div>
+        </StaggerContainer>
       </div>
     </section>
   );

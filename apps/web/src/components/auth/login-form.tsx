@@ -1,5 +1,6 @@
 "use client";
 
+import { motion, useReducedMotion } from "motion/react";
 import { useRouter } from "next/navigation";
 import { Controller, useForm } from "react-hook-form";
 
@@ -25,6 +26,7 @@ import { Spinner } from "@/components/ui/spinner";
 
 export function LoginForm() {
   const router = useRouter();
+  const reduceMotion = useReducedMotion();
   const form = useForm<LoginDto>({
     resolver: zodResolver(loginSchema),
     defaultValues: { email: "", password: "" },
@@ -42,65 +44,71 @@ export function LoginForm() {
   }
 
   return (
-    <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-      <Controller
-        name="email"
-        control={form.control}
-        render={({
-          field: { name, ...fieldProps },
-          fieldState: { invalid, isTouched, isDirty, error },
-        }) => (
-          <Field name={name} invalid={invalid} touched={isTouched} dirty={isDirty}>
-            <div className="flex w-full items-center justify-between">
-              <FieldLabel>Email</FieldLabel>
-              <FieldError match={!!error} className="flex items-center gap-1">
-                <IconAlertCircle className="size-3.5" />
-                {error?.message}
-              </FieldError>
-            </div>
-            <Input placeholder="Enter your email" {...fieldProps} />
-          </Field>
+    <motion.div
+      initial={reduceMotion ? false : { opacity: 0, y: 12 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.45, delay: 0.15, ease: [0.21, 0.47, 0.32, 0.98] }}
+    >
+      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+        <Controller
+          name="email"
+          control={form.control}
+          render={({
+            field: { name, ...fieldProps },
+            fieldState: { invalid, isTouched, isDirty, error },
+          }) => (
+            <Field name={name} invalid={invalid} touched={isTouched} dirty={isDirty}>
+              <div className="flex w-full items-center justify-between">
+                <FieldLabel>Email</FieldLabel>
+                <FieldError match={!!error} className="flex items-center gap-1">
+                  <IconAlertCircle className="size-3.5" />
+                  {error?.message}
+                </FieldError>
+              </div>
+              <Input placeholder="Enter your email" {...fieldProps} />
+            </Field>
+          )}
+        />
+        <Controller
+          name="password"
+          control={form.control}
+          render={({
+            field: { name, ...fieldProps },
+            fieldState: { invalid, isTouched, isDirty, error },
+          }) => (
+            <Field name={name} invalid={invalid} touched={isTouched} dirty={isDirty}>
+              <div className="flex w-full items-center justify-between">
+                <FieldLabel>Master Password</FieldLabel>
+                <FieldError match={!!error} className="flex items-center gap-1">
+                  <IconAlertCircle className="size-3.5" />
+                  {error?.message}
+                </FieldError>
+              </div>
+              <PasswordInput placeholder="Enter your master password" {...fieldProps} />
+            </Field>
+          )}
+        />
+        {error && (
+          <Alert variant="error">
+            <AlertIndicator>
+              <IconAlertCircle />
+            </AlertIndicator>
+            <AlertContent>
+              <AlertTitle>Login Failed</AlertTitle>
+              <AlertDescription>{error.message}</AlertDescription>
+            </AlertContent>
+          </Alert>
         )}
-      />
-      <Controller
-        name="password"
-        control={form.control}
-        render={({
-          field: { name, ...fieldProps },
-          fieldState: { invalid, isTouched, isDirty, error },
-        }) => (
-          <Field name={name} invalid={invalid} touched={isTouched} dirty={isDirty}>
-            <div className="flex w-full items-center justify-between">
-              <FieldLabel>Master Password</FieldLabel>
-              <FieldError match={!!error} className="flex items-center gap-1">
-                <IconAlertCircle className="size-3.5" />
-                {error?.message}
-              </FieldError>
-            </div>
-            <PasswordInput placeholder="Enter your master password" {...fieldProps} />
-          </Field>
-        )}
-      />
-      {error && (
-        <Alert variant="error">
-          <AlertIndicator>
-            <IconAlertCircle />
-          </AlertIndicator>
-          <AlertContent>
-            <AlertTitle>Login Failed</AlertTitle>
-            <AlertDescription>{error.message}</AlertDescription>
-          </AlertContent>
-        </Alert>
-      )}
-      <Button
-        type="submit"
-        disabled={form.formState.isSubmitting}
-        focusableWhenDisabled
-        className="w-full"
-      >
-        {form.formState.isSubmitting && <Spinner />}
-        Login
-      </Button>
-    </form>
+        <Button
+          type="submit"
+          disabled={form.formState.isSubmitting}
+          focusableWhenDisabled
+          className="w-full"
+        >
+          {form.formState.isSubmitting && <Spinner />}
+          Login
+        </Button>
+      </form>
+    </motion.div>
   );
 }
