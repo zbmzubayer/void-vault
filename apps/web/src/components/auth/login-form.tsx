@@ -58,7 +58,12 @@ export function LoginForm() {
                 {error?.message}
               </FieldError>
             </div>
-            <Input placeholder="Enter your email" {...fieldProps} />
+            <Input
+              type="email"
+              autoComplete="email"
+              placeholder="Enter your email"
+              {...fieldProps}
+            />
           </Field>
         )}
       />
@@ -82,7 +87,11 @@ export function LoginForm() {
         )}
       />
       {error && (
-        <Alert variant="error">
+        <Alert
+          key={error.message}
+          variant="error"
+          className="motion-safe:animate-shake motion-reduce:animate-none"
+        >
           <AlertIndicator>
             <IconAlertCircle />
           </AlertIndicator>
@@ -96,7 +105,7 @@ export function LoginForm() {
         type="submit"
         disabled={form.formState.isSubmitting}
         focusableWhenDisabled
-        className="w-full"
+        className="w-full transition-transform duration-200 hover:-translate-y-px"
       >
         {form.formState.isSubmitting && <Spinner />}
         Login

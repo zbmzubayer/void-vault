@@ -1,113 +1,117 @@
+"use client";
+
+import { motion } from "motion/react";
 import Link from "next/link";
 
-import { IconArrowRight, IconEyeOff, IconKey, IconLock } from "@tabler/icons-react";
+import { IconArrowRight, IconKey, IconLock } from "@tabler/icons-react";
 
 import { cn } from "@/lib/cn";
 
+import { EncryptionVisualizer } from "@/components/landing/encryption-visualizer";
+import { VoidField } from "@/components/landing/void-field";
 import { buttonVariants } from "@/components/ui/button";
 
-const trustPoints = ["AES-256-GCM", "Argon2id", "Zero-knowledge"];
+const trustPoints = [
+  { value: "600k", label: "PBKDF2 iterations" },
+  { value: "256-bit", label: "AES-GCM vault key" },
+  { value: "0", label: "plaintext on servers" },
+];
+
+const container = {
+  hidden: {},
+  show: { transition: { staggerChildren: 0.09, delayChildren: 0.1 } },
+};
+
+const item = {
+  hidden: { opacity: 0, y: 22 },
+  show: { opacity: 1, y: 0, transition: { duration: 0.65, ease: [0.22, 1, 0.36, 1] as const } },
+};
 
 export function Hero() {
   return (
-    <section className="relative overflow-hidden">
+    <section className="dark relative overflow-hidden bg-void-gradient text-foreground">
+      <VoidField density={130} />
       <div
         aria-hidden
-        className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(60%_50%_at_50%_0%,var(--color-primary)/10%,transparent)]"
+        className="pointer-events-none absolute inset-0 bg-[radial-gradient(60%_50%_at_50%_0%,var(--color-horizon)/12%,transparent)]"
+      />
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-x-0 bottom-0 h-px bg-gradient-to-r from-transparent via-horizon/50 to-transparent"
       />
 
-      <div className="mx-auto grid w-full max-w-6xl items-center gap-16 px-4 py-20 sm:px-6 lg:grid-cols-[1.1fr_1fr] lg:py-28">
-        <div className="flex flex-col items-start gap-6">
-          <span className="inline-flex items-center gap-2 rounded-full border border-border bg-muted/50 px-3 py-1 font-medium text-muted-foreground text-xs">
-            <IconLock className="size-3.5" />
+      <div className="relative mx-auto grid w-full max-w-6xl items-center gap-14 px-4 py-20 sm:px-6 lg:grid-cols-[1.05fr_1fr] lg:py-28">
+        <motion.div
+          variants={container}
+          initial="hidden"
+          animate="show"
+          className="flex flex-col items-start gap-6"
+        >
+          <motion.span
+            variants={item}
+            className="inline-flex items-center gap-2 rounded-full border border-border bg-card/60 px-3 py-1 font-medium text-muted-foreground text-xs backdrop-blur"
+          >
+            <IconLock className="size-3.5 text-horizon" />
             Zero-knowledge by design
-          </span>
+            <span aria-hidden className="size-1.5 animate-twinkle rounded-full bg-nebula" />
+          </motion.span>
 
-          <h1 className="text-balance font-semibold text-4xl tracking-tight sm:text-5xl lg:text-6xl">
-            Your secrets, encrypted before they ever leave your device.
-          </h1>
+          <motion.h1
+            variants={item}
+            className="text-balance font-semibold text-4xl tracking-tight sm:text-5xl lg:text-6xl"
+          >
+            Your secrets fall into the{" "}
+            <span className="bg-[linear-gradient(100deg,var(--color-horizon),var(--color-nebula))] bg-clip-text text-transparent">
+              void
+            </span>{" "}
+            — encrypted before they leave you.
+          </motion.h1>
 
-          <p className="max-w-xl text-pretty text-lg text-muted-foreground">
-            Void Vault is a password manager where encryption happens entirely in your browser. Our
-            servers only ever store ciphertext — we couldn't read your vault even if we wanted to.
-          </p>
+          <motion.p variants={item} className="max-w-xl text-pretty text-lg text-muted-foreground">
+            Void Vault encrypts everything in your browser. Our servers only ever store ciphertext —
+            we couldn&apos;t read your vault even if we wanted to.
+          </motion.p>
 
-          <div className="flex flex-wrap items-center gap-3">
-            <Link href="/register" className={cn(buttonVariants({ size: "xl" }))}>
+          <motion.div variants={item} className="flex flex-wrap items-center gap-3">
+            <Link
+              href="/register"
+              className={cn(
+                buttonVariants({ size: "xl" }),
+                "group border-glow bg-primary shadow-lg transition-transform duration-200 hover:-translate-y-0.5"
+              )}
+            >
               Create your vault
-              <IconArrowRight />
+              <IconArrowRight className="transition-transform duration-200 group-hover:translate-x-0.5" />
             </Link>
             <Link
               href="#how-it-works"
-              className={cn(buttonVariants({ variant: "outline", size: "xl" }))}
+              className={cn(
+                buttonVariants({ variant: "outline", size: "xl" }),
+                "bg-card/60 backdrop-blur hover:bg-card"
+              )}
             >
               How it works
             </Link>
-          </div>
+          </motion.div>
 
-          <ul className="flex flex-wrap items-center gap-x-6 gap-y-2 text-muted-foreground text-sm">
+          <motion.dl variants={item} className="grid w-full max-w-md grid-cols-3 gap-3 pt-2">
             {trustPoints.map((point) => (
-              <li key={point} className="flex items-center gap-2">
-                <IconKey className="size-4" />
-                {point}
-              </li>
+              <div
+                key={point.label}
+                className="flex flex-col rounded-xl border border-border bg-card/60 px-3 py-2.5 backdrop-blur"
+              >
+                <dt className="order-2 mt-1 block text-muted-foreground text-xs">{point.label}</dt>
+                <dd className="font-mono font-semibold text-base text-foreground">
+                  <IconKey className="mr-1 inline size-3.5 text-horizon" aria-hidden />
+                  {point.value}
+                </dd>
+              </div>
             ))}
-          </ul>
-        </div>
+          </motion.dl>
+        </motion.div>
 
-        <VaultItemPreview />
+        <EncryptionVisualizer className="motion-safe:animate-float-slow" />
       </div>
     </section>
-  );
-}
-
-function VaultItemPreview() {
-  return (
-    <div className="relative">
-      <div
-        aria-hidden
-        className="absolute -inset-4 -z-10 rounded-3xl bg-[radial-gradient(50%_50%_at_50%_50%,var(--color-primary)/15%,transparent)] blur-2xl"
-      />
-
-      <div className="rounded-2xl border border-border bg-card p-6 shadow-xl">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <span className="flex size-10 items-center justify-center rounded-lg bg-muted">
-              <IconEyeOff className="size-5 text-muted-foreground" />
-            </span>
-            <div>
-              <p className="font-medium text-sm">What the server sees</p>
-              <p className="text-muted-foreground text-xs">Nothing readable. Ever.</p>
-            </div>
-          </div>
-          <span className="rounded-full bg-success/15 px-2.5 py-1 font-medium text-success text-xs">
-            Encrypted
-          </span>
-        </div>
-
-        <div className="mt-6 space-y-4 font-mono text-xs">
-          <div>
-            <p className="mb-1.5 text-muted-foreground">encryptedTitle</p>
-            <p className="break-all rounded-lg bg-muted px-3 py-2">U2FsdGVkX1+9vQm…r7Fz0aQ=</p>
-          </div>
-          <div>
-            <p className="mb-1.5 text-muted-foreground">encryptedData</p>
-            <p className="break-all rounded-lg bg-muted px-3 py-2">
-              m9W3kF…c2V0aWQgYSBzZWNyZXQgaXMgbm8=…8fL2xP
-            </p>
-          </div>
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <p className="mb-1.5 text-muted-foreground">iv</p>
-              <p className="truncate rounded-lg bg-muted px-3 py-2">a1b2c3d4e5f6…</p>
-            </div>
-            <div>
-              <p className="mb-1.5 text-muted-foreground">authTag</p>
-              <p className="truncate rounded-lg bg-muted px-3 py-2">f6e5d4c3b2a1…</p>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
   );
 }

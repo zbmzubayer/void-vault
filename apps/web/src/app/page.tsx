@@ -8,7 +8,7 @@ import { SiteHeader } from "@/components/landing/site-header";
 
 export default function Home() {
   return (
-    <>
+    <div className="dark bg-void-deep text-foreground">
       <SiteHeader />
       <main className="flex-1">
         <Hero />
@@ -18,6 +18,6 @@ export default function Home() {
         <Cta />
       </main>
       <SiteFooter />
-    </>
+    </div>
   );
 }

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import { AuthCard } from "@/components/auth/auth-card";
 import { LoginForm } from "@/components/auth/login-form";
 
 export const metadata: Metadata = {
@@ -10,15 +11,20 @@ export const metadata: Metadata = {
 
 export default function LoginPage() {
   return (
-    <div className="flex w-full flex-col gap-8">
-      <div className="flex flex-col gap-1.5">
-        <h1 className="font-semibold text-2xl tracking-tight">Welcome back</h1>
+    <div className="flex w-full flex-col gap-6">
+      <div className="flex flex-col gap-1.5 text-center sm:text-left">
+        <p className="font-mono text-horizon text-xs uppercase tracking-widest">
+          Welcome back to the void
+        </p>
+        <h1 className="font-semibold text-2xl tracking-tight">Unlock your vault</h1>
         <p className="text-muted-foreground text-sm">
-          Enter your credentials to unlock your vault.
+          Your keys are derived locally — we never see your password.
         </p>
       </div>
 
-      <LoginForm />
+      <AuthCard>
+        <LoginForm />
+      </AuthCard>
 
       <p className="text-center text-muted-foreground text-sm">
         Don&apos;t have an account?{" "}

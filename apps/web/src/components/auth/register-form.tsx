@@ -54,7 +54,7 @@ export function RegisterForm() {
                 {error?.message}
               </FieldError>
             </div>
-            <Input placeholder="Enter your name" {...fieldProps} />
+            <Input autoComplete="name" placeholder="Enter your name" {...fieldProps} />
           </Field>
         )}
       />
@@ -73,7 +73,12 @@ export function RegisterForm() {
                 {error?.message}
               </FieldError>
             </div>
-            <Input placeholder="Enter your email" {...fieldProps} />
+            <Input
+              type="email"
+              autoComplete="email"
+              placeholder="Enter your email"
+              {...fieldProps}
+            />
           </Field>
         )}
       />
@@ -127,7 +132,11 @@ export function RegisterForm() {
         </Alert>
       )}
       {error && (
-        <Alert variant="error">
+        <Alert
+          key={error.message}
+          variant="error"
+          className="motion-safe:animate-shake motion-reduce:animate-none"
+        >
           <AlertIndicator>
             <IconAlertCircle />
           </AlertIndicator>
@@ -141,7 +150,7 @@ export function RegisterForm() {
         type="submit"
         disabled={form.formState.isSubmitting}
         focusableWhenDisabled
-        className="w-full"
+        className="w-full transition-transform duration-200 hover:-translate-y-px"
       >
         {form.formState.isSubmitting && <Spinner />}
         Register

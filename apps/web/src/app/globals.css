@@ -69,6 +69,12 @@
   --color-vault-card: var(--vault-item-card);
   --color-vault-identity: var(--vault-item-identity);
   --color-vault-note: var(--vault-item-note);
+
+  /* Void brand accents — adaptive via :root / .dark so text stays legible */
+  --color-void: var(--void);
+  --color-void-deep: var(--void-deep);
+  --color-horizon: var(--horizon);
+  --color-nebula: var(--nebula);
 }
 
 :root {
@@ -123,6 +129,11 @@
   --opacity-hover: 0.8;
   /* Radius */
   --radius: 0.5rem;
+  /* Void brand — darker variants for legibility on light surfaces */
+  --void: oklch(0.12 0.02 285);
+  --void-deep: oklch(0.09 0.02 285);
+  --horizon: oklch(0.52 0.25 295);
+  --nebula: oklch(0.5 0.11 185);
 }
 
 .dark {
@@ -172,6 +183,183 @@
   --danger-foreground: oklch(1 0 0);
   /* Opacity */
   --opacity-hover: 0.9;
+  /* Void brand — bright variants for legibility on dark surfaces */
+  --void: oklch(0.12 0.02 285);
+  --void-deep: oklch(0.09 0.02 285);
+  --horizon: oklch(0.7 0.22 295);
+  --nebula: oklch(0.82 0.13 185);
+}
+
+@theme {
+  --animate-float: float 7s ease-in-out infinite;
+  --animate-float-slow: float 11s ease-in-out infinite;
+  --animate-horizon-spin: horizon-spin 24s linear infinite;
+  --animate-shimmer: shimmer 2.8s linear infinite;
+  --animate-twinkle: twinkle 3.2s ease-in-out infinite;
+  --animate-orbit: orbit 18s linear infinite;
+  --animate-blink: blink 1.1s step-end infinite;
+  --animate-pulse-glow: pulse-glow 4s ease-in-out infinite;
+  --animate-shake: shake 0.4s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+  --animate-toast-error-even: toast-shake 0.4s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+  --animate-toast-error-odd: toast-shake 0.4s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+  --animate-toast-success-even: toast-pop 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
+  --animate-toast-success-odd: toast-pop 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
+  --animate-gradient-pan: gradient-pan 8s ease infinite;
+  --animate-draw-check: draw-check 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@utility text-glow {
+  text-shadow: 0 0 24px color-mix(in oklch, currentColor 45%, transparent);
+}
+
+@utility border-glow {
+  border-color: color-mix(in oklch, var(--color-horizon) 40%, transparent);
+  box-shadow:
+    0 0 0 1px color-mix(in oklch, var(--color-horizon) 22%, transparent),
+    0 0 32px -8px color-mix(in oklch, var(--color-horizon) 45%, transparent);
+}
+
+@utility bg-void {
+  background-color: var(--color-void);
+}
+
+@utility bg-void-gradient {
+  background-image:
+    radial-gradient(60% 50% at 50% 0%, oklch(0.65 0.24 295 / 14%), transparent),
+    radial-gradient(40% 35% at 80% 20%, oklch(0.8 0.14 185 / 8%), transparent),
+    linear-gradient(to bottom, var(--color-void-deep), var(--color-void));
+}
+
+@keyframes float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-12px);
+  }
+}
+
+@keyframes horizon-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes shimmer {
+  from {
+    background-position: -200% 0;
+  }
+  to {
+    background-position: 200% 0;
+  }
+}
+
+@keyframes twinkle {
+  0%,
+  100% {
+    opacity: 0.25;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@keyframes orbit {
+  from {
+    transform: rotate(0deg) translateX(72px) rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg) translateX(72px) rotate(-360deg);
+  }
+}
+
+@keyframes blink {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0;
+  }
+}
+
+@keyframes pulse-glow {
+  0%,
+  100% {
+    opacity: 0.6;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@keyframes shake {
+  10%,
+  90% {
+    transform: translateX(-1px);
+  }
+  20%,
+  80% {
+    transform: translateX(2px);
+  }
+  30%,
+  50%,
+  70% {
+    transform: translateX(-3px);
+  }
+  40%,
+  60% {
+    transform: translateX(3px);
+  }
+}
+
+@keyframes toast-shake {
+  10%,
+  90% {
+    transform: translateX(-1px);
+  }
+  20%,
+  80% {
+    transform: translateX(2px);
+  }
+  30%,
+  50%,
+  70% {
+    transform: translateX(-3px);
+  }
+  40%,
+  60% {
+    transform: translateX(3px);
+  }
+}
+
+@keyframes toast-pop {
+  from {
+    transform: scale(0.96);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+
+@keyframes gradient-pan {
+  0%,
+  100% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+}
+
+@keyframes draw-check {
+  from {
+    stroke-dashoffset: 24;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
 }
 
 @layer base {
@@ -184,5 +372,20 @@
   button:not(:disabled),
   [role="button"]:not(:disabled) {
     cursor: pointer;
+  }
+  ::selection {
+    background: oklch(0.65 0.24 295 / 30%);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      /* biome-ignore lint/complexity/noImportantStyles: standard reduced-motion reset */
+      animation-duration: 0.01ms !important;
+      /* biome-ignore lint/complexity/noImportantStyles: standard reduced-motion reset */
+      animation-iteration-count: 1 !important;
+      /* biome-ignore lint/complexity/noImportantStyles: standard reduced-motion reset */
+      transition-duration: 0.01ms !important;
+    }
   }
 }
