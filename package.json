@@ -4,6 +4,7 @@
   "scripts": {
     "api": "pnpm --filter api",
     "web": "pnpm --filter web",
+    "email": "pnpm --filter @void-vault/email",
     "build": "turbo run build",
     "dev": "turbo run dev",
     "lint": "turbo run lint",

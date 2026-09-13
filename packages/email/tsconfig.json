@@ -1,0 +1,10 @@
+{
+  "extends": "@void-vault/typescript-config/react-library.json",
+  "compilerOptions": {
+    "types": ["node"],
+    "rootDir": ".",
+    "outDir": "dist"
+  },
+  "include": ["index.ts", "emails", "src"],
+  "exclude": ["node_modules", "dist"]
+}
