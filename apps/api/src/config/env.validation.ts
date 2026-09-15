@@ -24,6 +24,17 @@ const envSchema = z.object({
     .int("THROTTLER_LIMIT must be an integer")
     .positive("THROTTLER_LIMIT must be a positive integer")
     .default(100),
+  // Redis (node-redis client; the `rediss://` scheme enables TLS)
+  REDIS_URL: z
+    .string()
+    .regex(
+      /^rediss?:\/\//,
+      'REDIS_URL must be a Redis connection string (e.g., "redis://localhost:6379")'
+    )
+    .default("redis://localhost:6379"),
+  // Namespace for all BullMQ keys (BullMQ `prefix`); per-environment values
+  // keep stages from sharing a keyspace on shared Redis instances.
+  REDIS_KEY_PREFIX: z.string().min(1).default("void-vault"),
   // Auth
   AUTH_ACCESS_TOKEN_SECRET: z.string().min(32),
   AUTH_REFRESH_TOKEN_SECRET: z.string().min(32),

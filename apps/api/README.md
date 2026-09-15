@@ -98,6 +98,8 @@ invalid configuration.
 | `APP_NAME`                  | Application name                                                                                                              |
 | `CORS_ORIGIN`               | Comma-separated allowed frontend origins                                                                                      |
 | `DATABASE_URL`              | PostgreSQL connection string                                                                                                  |
+| `REDIS_URL`                 | Redis connection string (default `redis://localhost:6379`; `rediss://` enables TLS)                                           |
+| `REDIS_KEY_PREFIX`          | Namespace for all BullMQ keys (default `void-vault`; per environment, e.g. `void-vault:prod`)                                 |
 | `THROTTLER_TTL`             | Rate-limit window in ms (default `60000`)                                                                                     |
 | `THROTTLER_LIMIT`           | Max requests per window (default `100`)                                                                                       |
 | `AUTH_ACCESS_TOKEN_SECRET`  | Secret for access-token JWE (min 32 chars)                                                                                    |

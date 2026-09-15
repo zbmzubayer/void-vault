@@ -1,0 +1,36 @@
+# Local Redis for the API — BullMQ job broker for transactional email.
+#
+# Usage (run from apps/api):
+#   docker compose up -d redis   # start in the background
+#   docker compose logs -f redis # follow logs
+#   docker compose down          # stop (data persists in the named volume)
+#   docker compose down -v       # stop and delete persisted data
+#
+# The API connects via REDIS_URL (see .env.example, default redis://localhost:6379).
+# Requires Redis >= 7.2 for BullMQ. See docs/redis-bullmq-email-plan.md.
+
+services:
+  redis:
+    image: redis:8-alpine
+    container_name: void-vault-redis
+    restart: unless-stopped
+    command:
+      - redis-server
+      - --appendonly
+      - "yes"
+      # Never evict keys: any eviction policy silently drops BullMQ jobs.
+      - --maxmemory-policy
+      - noeviction
+    ports:
+      - "6379:6379"
+    volumes:
+      - void-vault-redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+      start_period: 10s
+
+volumes:
+  void-vault-redis-data:

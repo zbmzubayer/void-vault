@@ -27,6 +27,9 @@ apps/api/
 │   ├── swagger.ts               # OpenAPI setup (served at /docs)
 │   ├── config/
 │   │   └── env.validation.ts    # Zod env schema; process fails fast on invalid config
+│   ├── infra/
+│   │   ├── redis/               # Global RedisModule: shared client + RedisService (ping/health)
+│   │   └── queue/               # Global QueueModule: BullModule root on the node-redis adapter
 │   ├── prisma/
 │   │   ├── prisma.module.ts     # Global Prisma module
 │   │   └── prisma.service.ts    # PrismaClient on the pg adapter; omits passwordHash by default

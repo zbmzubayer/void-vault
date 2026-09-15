@@ -7,6 +7,8 @@ import { AppController } from "./app.controller.js";
 import { AppService } from "./app.service.js";
 import type { AppEnv } from "./config/env.validation.js";
 import { validateEnv } from "./config/env.validation.js";
+import { QueueModule } from "./infra/queue/queue.module.js";
+import { RedisModule } from "./infra/redis/redis.module.js";
 import { AuthModule } from "./modules/auth/auth.module.js";
 import { AuthGuard } from "./modules/auth/guards/auth.guard.js";
 import { VaultModule } from "./modules/vault/vault.module.js";
@@ -28,7 +30,11 @@ import { PrismaModule } from "./prisma/prisma.module.js";
         },
       ],
     }),
+    // Infra
     PrismaModule,
+    RedisModule,
+    QueueModule,
+    // Modules
     AuthModule,
     VaultModule,
   ],
